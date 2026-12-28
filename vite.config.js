@@ -8,7 +8,7 @@ import * as icons from 'naive-icons'
 
 // Pre-render repeated icon artwork once, without a React root per metric.
 const names =
-  'Leaf Seedling Server CloudSun CloudOff ArrowDown ArrowUp Exchange Compass Clock Cpu Ram HardDrive ChevronRight Lighthouse PawPrint Flower Starfish Activity Wifi Globe Cat'.split(
+  'Leaf Seedling CloudSun Upload Download Sort Compass Clock Cpu Ram HardDrive ChevronRight Lighthouse PawPrint Flower Starfish Activity Wifi Globe Cat'.split(
     ' ',
   )
 const iconPlugin = {

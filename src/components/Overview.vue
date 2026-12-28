@@ -14,23 +14,41 @@ const stats = computed(() => {
           : (l.servers || []).reduce((acc, s) => acc + (valid(s[serverKey]) ? Number(s[serverKey]) : 0), 0)),
       0,
     )
+  const onlineCount = sum('online')
+  const totalCount = sum('total')
+  const offlineCount = sum('offline')
   const outSpeed = sum('globalSpeedOut')
   const inSpeed = sum('globalSpeedIn')
   const totalTx = sumTraffic('globalNetTx', 'net_tx')
   const totalRx = sumTraffic('globalNetRx', 'net_rx')
+  const ready = lists.length > 0
   return [
-    ['Server', t('服务器', 'Servers'), sum('total'), ''],
-    ['CloudSun', t('在线', 'Online'), sum('online'), ''],
-    ['CloudOff', t('离线', 'Offline'), sum('offline'), ''],
-    ['ArrowUp', t('总上传', 'Total Up'), bytes(totalTx), ''],
-    ['ArrowDown', t('总下载', 'Total Down'), bytes(totalRx), ''],
-    [
-      'Exchange',
-      t('当前吞吐', 'Throughput'),
-      bytes(outSpeed + inSpeed, true),
-      `↑ ${bytes(outSpeed, true)} · ↓ ${bytes(inSpeed, true)}`,
-    ],
-  ].map(([icon, label, n, hint]) => ({ icon, label, hint, n: lists.length ? String(n).split(' ') : ['—'] }))
+    {
+      icon: 'CloudSun',
+      label: t('在线', 'Online'),
+      ratio: ready ? [String(onlineCount), '/' + totalCount] : null,
+      n: ['—'],
+      hint: ready ? `${t('在线', 'Online')} ${onlineCount} · ${t('离线', 'Offline')} ${offlineCount}` : '',
+    },
+    {
+      icon: 'Upload',
+      label: t('总上传', 'Total Up'),
+      n: ready ? String(bytes(totalTx)).split(' ') : ['—'],
+      hint: '',
+    },
+    {
+      icon: 'Download',
+      label: t('总下载', 'Total Down'),
+      n: ready ? String(bytes(totalRx)).split(' ') : ['—'],
+      hint: '',
+    },
+    {
+      icon: 'Sort',
+      label: t('当前吞吐', 'Throughput'),
+      n: ready ? String(bytes(outSpeed + inSpeed, true)).split(' ') : ['—'],
+      hint: ready ? `↑ ${bytes(outSpeed, true)} · ↓ ${bytes(inSpeed, true)}` : '',
+    },
+  ]
 })
 </script>
 <template>
@@ -40,7 +58,11 @@ const stats = computed(() => {
       <div class="summary-stats">
         <div v-for="item in stats" :key="item.icon" class="stat" :title="item.hint || undefined">
           <span><Art :name="item.icon" :size="22" />{{ item.label }}</span>
-          <strong
+          <strong v-if="item.ratio" class="ratio"
+            ><span class="up">{{ item.ratio[0] }}</span
+            ><span class="total">{{ item.ratio[1] }}</span></strong
+          >
+          <strong v-else
             >{{ item.n[0] }} <small>{{ item.n[1] }}</small></strong
           >
         </div>

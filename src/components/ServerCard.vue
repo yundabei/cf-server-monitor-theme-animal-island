@@ -110,10 +110,10 @@ const to = computed(() => ({
     </div>
     <div class="rates">
       <span :title="t('上传', 'Upload')"
-        ><Art name="ArrowUp" :size="18" />{{ bytes(s.net_out_speed, true) }}</span
+        ><Art name="Upload" :size="18" />{{ bytes(s.net_out_speed, true) }}</span
       >
       <span :title="t('下载', 'Download')"
-        ><Art name="ArrowDown" :size="18" />{{ bytes(s.net_in_speed, true) }}</span
+        ><Art name="Download" :size="18" />{{ bytes(s.net_in_speed, true) }}</span
       >
       <span :title="t('运行时间', 'Uptime')"><Art name="Clock" :size="17" />{{ uptime(s) }}</span>
     </div>

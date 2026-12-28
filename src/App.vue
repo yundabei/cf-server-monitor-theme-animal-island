@@ -36,6 +36,7 @@ const caption = computed(
       empty: t('暂无数据', 'No data'),
     })[state.value],
 )
+const loggedIn = computed(() => primary.config?.authorization === true)
 const themeLabel = computed(
   () =>
     ({
@@ -85,7 +86,12 @@ function manage() {
           :label="themeLabel"
           @press="cycleTheme"
         />
-        <Ui class="manage" icon="admin" :label="t('管理后台', 'Admin')" @press="manage" />
+        <Ui
+          class="manage"
+          :icon="loggedIn ? 'admin' : 'login'"
+          :label="loggedIn ? t('管理后台', 'Admin') : t('登录', 'Login')"
+          @press="manage"
+        />
       </div>
     </div>
   </header>
