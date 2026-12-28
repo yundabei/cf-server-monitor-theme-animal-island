@@ -383,7 +383,12 @@ async function run({
       assert.equal(await amount.evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('')), '')
       assert.match(await cards.first().locator('.cost .countup').innerText(), /¥\s*9\.90/)
       assert.equal(await page.locator('.summary-stats .stat').count(), 6)
-      assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /当前吞吐/)
+      assert.match(await page.locator('.summary-stats .stat').nth(3).innerText(), /总上传\s+\d[\d.]*\s+(?:GB|TB)(?!\/s)/)
+      assert.match(await page.locator('.summary-stats .stat').nth(4).innerText(), /总下载\s+\d[\d.]*\s+(?:GB|TB)(?!\/s)/)
+      assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /当前吞吐\s+\d[\d.]*\s+\w+\/s/)
+      assert.ok(await cards.first().locator('.gauge').nth(0).evaluate((el) => el.classList.contains('warn')))
+      assert.ok(await cards.first().locator('.gauge').nth(2).evaluate((el) => el.classList.contains('ok')))
+      assert.ok(await cards.nth(3).locator('.gauge').nth(2).evaluate((el) => el.classList.contains('hot')))
       if (!priv) {
         await switchLang('繁體中文')
         assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-TW')

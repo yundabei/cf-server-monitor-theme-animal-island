@@ -38,6 +38,13 @@ function batch(site, id, patch) {
           if (s.live && p[field] != null)
             stats[total] = Math.max(0, Number(stats[total] || 0) + Number(p[field]) - Number(s[field] || 0))
         }
+        for (const [field, total] of [
+          ['net_tx', 'globalNetTx'],
+          ['net_rx', 'globalNetRx'],
+        ]) {
+          if (stats[total] != null && p[field] != null)
+            stats[total] = Math.max(0, Number(stats[total]) + Number(p[field]) - Number(s[field] || 0))
+        }
         Object.assign(s, p)
       }
     }

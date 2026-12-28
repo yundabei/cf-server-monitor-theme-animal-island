@@ -17,12 +17,12 @@ const sysConfig = { show_three_net_details: true, show_tf: true, show_expire: tr
 function metric(i, time) {
   const n = time / 18000 + 3 * i
   return {
-    cpu: +([26, 48, 12, 65, 18, 0][i] + (i === 5 ? 0 : Math.sin(n) * 4)).toFixed(1),
+    cpu: +([26, 48, 12, 76, 18, 0][i] + (i === 5 ? 0 : Math.sin(n) * 4)).toFixed(1),
     net_in_speed: i === 5 ? 0 : (2.3 + Math.cos(n)) * (i + 1) * MiB,
     net_out_speed: i === 5 ? 0 : ((1.4 + Math.sin(n)) * (i + 1) * MiB) / 2,
     ram_used: Math.floor((0.32 + 0.32 * Math.cos(i + 2) ** 2 + 0.03 * Math.sin(n)) * 8192),
     swap_used: Math.floor(220 + 140 * Math.cos(n)),
-    disk_used: [30320, 18400, 48000, 52700, 21900, 16000][i] + Math.round(100 * Math.sin(n / 3)),
+    disk_used: [30320, 18400, 48000, 95200, 21900, 16000][i] + Math.round(100 * Math.sin(n / 3)),
     ...(i === 5
       ? {}
       : {
@@ -112,6 +112,8 @@ export function response(url) {
         offline: 1,
         globalSpeedIn: data.reduce((a, b) => a + b.net_in_speed, 0),
         globalSpeedOut: data.reduce((a, b) => a + b.net_out_speed, 0),
+        globalNetTx: data.reduce((a, b) => a + (b.net_tx || 0), 0),
+        globalNetRx: data.reduce((a, b) => a + (b.net_rx || 0), 0),
       },
     }
   const i = data.findIndex((s) => s.id === url.searchParams.get('id'))

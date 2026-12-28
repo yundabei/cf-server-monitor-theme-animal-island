@@ -15,6 +15,9 @@
   --animal-offline-bg: #fce8dd;
   --animal-upload: #df883d;
   --animal-download: #3498c9;
+  --animal-gauge-warn: #f3a23a;
+  --animal-gauge-hot: #e46453;
+  --animal-warn-text: #b86414;
   --line0: var(--animal-mint);
   --line1: var(--animal-honey);
   --line2: var(--animal-sky);
@@ -38,6 +41,9 @@
   --animal-down: #ffbaa8;
   --animal-upload: #ffbf79;
   --animal-download: #8fd4ff;
+  --animal-gauge-warn: #f5ae4a;
+  --animal-gauge-hot: #f07167;
+  --animal-warn-text: #ffc773;
 }
 * {
   box-sizing: border-box;
@@ -473,13 +479,21 @@ h2 {
   border-radius: inherit;
   background-color: var(--animal-mint);
   background-image: repeating-linear-gradient(-55deg, transparent 0 6px, #ffffff33 6px 10px);
-  transition: width 0.35s var(--animal-motion-ease);
+  transition:
+    width 0.35s var(--animal-motion-ease),
+    background-color 0.25s var(--animal-motion-ease);
 }
-.gauge:nth-child(2) .track div {
-  background-color: var(--animal-honey);
+.gauge.warn .track div {
+  background-color: var(--animal-gauge-warn);
 }
-.gauge:nth-child(3) .track div {
-  background-color: var(--animal-sky);
+.gauge.warn b {
+  color: var(--animal-warn-text);
+}
+.gauge.hot .track div {
+  background-color: var(--animal-gauge-hot);
+}
+.gauge.hot b {
+  color: var(--animal-down);
 }
 .offline .track div {
   opacity: 0.6;

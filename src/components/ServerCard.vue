@@ -28,6 +28,7 @@ const gauges = computed(() => [
   [t('内存', 'RAM'), pct(p.s.ram_used, p.s.ram_total), mb(p.s.ram_used) + ' / ' + mb(p.s.ram_total)],
   [t('磁盘', 'Disk'), pct(p.s.disk_used, p.s.disk_total), mb(p.s.disk_used) + ' / ' + mb(p.s.disk_total)],
 ])
+const level = (v) => (!valid(v) ? '' : Number(v) >= 90 ? 'hot' : Number(v) >= 70 ? 'warn' : 'ok')
 const cursor = ref(null)
 const tipBelow = ref(false)
 const probeNodes = computed(() => nodes(p.site.config).slice(0, 4))
@@ -99,7 +100,7 @@ const to = computed(() => ({
       <span class="badge"><i class="dot"></i>{{ up ? t('在线', 'Online') : t('离线', 'Offline') }}</span>
     </div>
     <div class="gauges">
-      <div class="gauge" v-for="[label, value, hint] in gauges" :key="label" :title="hint">
+      <div class="gauge" v-for="[label, value, hint] in gauges" :key="label" :class="level(value)" :title="hint">
         <span>{{ label }}</span>
         <div class="track">
           <div :style="{ width: (valid(value) ? Math.min(100, Math.max(0, value)) : 0) + '%' }"></div>
