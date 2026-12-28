@@ -1,17 +1,32 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; script-src &#39;self&#39; https://challenges.cloudflare.com ; style-src &#39;self&#39; &#39;unsafe-inline&#39; ; font-src &#39;self&#39; data: ; img-src &#39;self&#39; data: blob: ; frame-src https://challenges.cloudflare.com; connect-src &#39;self&#39; https://challenges.cloudflare.com ; object-src &#39;none&#39;; base-uri &#39;self&#39;">
+  <meta http-equiv="Content-Security-Policy" content="default-src &#39;self&#39;; script-src &#39;self&#39; &#39;sha256-weQlfPAR0RSXEgNqe17mMWsqDbbBmJQ9SD9l8mTSjIY=&#39; https://challenges.cloudflare.com ; style-src &#39;self&#39; &#39;unsafe-inline&#39; ; font-src &#39;self&#39; data: ; img-src &#39;self&#39; data: blob: ; frame-src https://challenges.cloudflare.com; connect-src &#39;self&#39; https://challenges.cloudflare.com ; object-src &#39;none&#39;; base-uri &#39;self&#39;">
 
   <meta charset="UTF-8">
+  <script>window.addEventListener('error', function (event) {
+  const el = event.target
+  if (el.type !== 'module' && el.rel !== 'stylesheet') return
+  const url = new URL(el.src || el.href, location.href)
+  if (url.origin !== location.origin || !url.pathname.includes('/assets/')) return
+  function show() {
+    const notice = document.createElement('p')
+    notice.setAttribute('role', 'alert')
+    notice.textContent = '主题资源加载失败 · Failed to load theme asset · ' + url.pathname
+    document.body.prepend(notice)
+    document.getElementById('startup')?.remove()
+  }
+  if (document.body) show()
+  else document.addEventListener('DOMContentLoaded', show, { once: true })
+}, true)</script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="./assets/friend0-BJnwpuN0.webp">
   <title></title>
-  <script type="module" crossorigin src="./assets/index-pO1izELn.js"></script>
+  <script type="module" crossorigin src="./assets/index-CVAe1KpC.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/index-CqnpAsww.css">
 </head>
 <body>
-  <div id="app"><div style="text-align:center;padding-top:22vh">正在加载 · Loading…</div></div>
+  <div id="app"><div id="startup" style="text-align:center;padding-top:22vh">正在加载 · Loading…</div></div>
   <div id="challenge" hidden></div>
 </body>
 </html>
