@@ -8,7 +8,7 @@ import * as icons from 'naive-icons'
 
 // Pre-render repeated icon artwork once, without a React root per metric.
 const names =
-  'Leaf Seedling CloudSun Upload Download Sort Compass Clock Cpu Ram HardDrive ChevronRight Lighthouse PawPrint Flower Starfish Activity Wifi Globe Cat'.split(
+  'Leaf Seedling CloudSun Download Sort Compass Clock Cpu Ram HardDrive ChevronRight Lighthouse PawPrint Flower Starfish Activity Wifi Globe Cat'.split(
     ' ',
   )
 const iconPlugin = {
@@ -28,6 +28,13 @@ const iconPlugin = {
         }),
       ),
     ])
+    // Mirror DownloadIcon's geometry with swapped coral/teal fills to match animal-island-ui's UploadIcon.
+    const downloadSvg = sprites.find(([n]) => n === 'Download')[1]
+    const uploadSvg = downloadSvg
+      .replace('d="M24 8.64 L24 31.68"', 'd="M24 20.16 L24 37.44"')
+      .replace('d="M14.4 24 L24 33.6 L33.6 24" fill="#2A9D8F"', 'd="M14.4 20.16 L24 10.56 L33.6 20.16" fill="#E76F51"')
+      .replace('fill="#E76F51"></rect>', 'fill="#2A9D8F"></rect>')
+    sprites.push(['Upload', uploadSvg])
     return 'export default ' + JSON.stringify(Object.fromEntries(sprites))
   },
 }

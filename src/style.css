@@ -92,9 +92,6 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
 }
-:root[data-theme='dark'] .art svg [stroke='#264653'] {
-  stroke: var(--animal-text-color);
-}
 .ui {
   max-width: 100%;
 }
