@@ -90,9 +90,10 @@ export function applyConfig(c) {
   detectBackground()
   matchMedia('(max-width: 767px)').addEventListener('change', detectBackground)
 }
-export const admin = '/admin#/admin'
-export const jwt = () => localStorage.getItem('jwt_token')
-export const hours = [0.167, 0.5, 1, 6, 12, 24, 48, 96, 168]
+export const nezha = import.meta.env.MODE === 'nezha'
+export const admin = nezha ? '/dashboard' : '/admin#/admin'
+export const jwt = () => !nezha && localStorage.getItem('jwt_token')
+export const hours = [0.167, 0.5, 1, 6, 12, 24, ...(nezha ? [] : [48, 96, 168])]
 export const ranges = () =>
   hours.map((n) => ({
     key: String(n),

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watchEffect } from 'vue'
-import { t, localeInfo, sites } from '../utils/config'
+import { t, localeInfo, sites, nezha } from '../utils/config'
 import { bytes, mb, pct, num, valid, uptime, osIcon, online, nodes, probe, present } from '../utils/metrics'
 import Plot from './Plot.vue'
 import Billing from './Billing.vue'
@@ -16,13 +16,16 @@ watchEffect((cleanup) => {
       () => {
         detailStatus.value = online(p.s)
       },
-      Number(p.s.last_updated) + 300001 - Date.now(),
+      (p.s.liveUntil ?? Number(p.s.last_updated) + 300000) + 1 - Date.now(),
     )
     cleanup(() => clearTimeout(timer))
   }
 })
 const up = computed(() => (p.detail ? detailStatus.value : (p.s.live ?? online(p.s))))
 const flags = computed(() => ({ ...p.site.list?.sysConfig, ...p.s.sysConfig }))
+const regionFlag = computed(() =>
+  String.fromCodePoint(...[...p.s.region.toUpperCase()].map((c) => c.charCodeAt(0) + 127397)),
+)
 const gauges = computed(() => [
   ['CPU', p.s.cpu, p.s.cpu_info],
   [t('内存', 'RAM'), pct(p.s.ram_used, p.s.ram_total), mb(p.s.ram_used) + ' / ' + mb(p.s.ram_total)],
@@ -88,14 +91,16 @@ const to = computed(() => ({
         </Tip>
         <div class="meta">
           <Tip v-if="/^[a-z]{2}$/i.test(s.region)" :text="s.region">
+            <span v-if="nezha">{{ regionFlag }}</span>
             <img
+              v-else
               class="flag"
               :alt="s.region"
               :src="site.base + '/flags/' + s.region.toLowerCase() + '.svg'"
             />
           </Tip>
           <span v-if="s.server_group" class="grp">{{ s.server_group }}</span>
-          <img v-if="s.os" class="os" alt="" :src="site.base + '/os-icons/' + osIcon(s.os)" />
+          <img v-if="s.os && !nezha" class="os" alt="" :src="site.base + '/os-icons/' + osIcon(s.os)" />
           <span>{{ s.os }}</span>
         </div>
       </div>

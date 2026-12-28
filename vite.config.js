@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -70,7 +71,8 @@ const reporterHash = createHash('sha256').update(reportAssetFailure).digest('bas
 export default defineConfig(async ({ mode, command }) => {
   const demo = mode === 'demo' && command === 'serve'
   const env = demo ? {} : loadEnv(mode, process.cwd(), '')
-  const bases = origins(env.API_BASE)
+  const nezha = mode === 'nezha'
+  const bases = nezha ? [] : origins(env.API_BASE)
   if (mode === 'pages' && !bases.length) throw Error('API_BASE is required for Pages')
   const connect = [...bases, ...origins(env.CSP_API)].flatMap((o) => [o, o.replace(/^http/, 'ws')]).join(' ')
   const files = [...bases, ...origins(env.CSP_STATIC)].join(' ')
@@ -79,6 +81,24 @@ export default defineConfig(async ({ mode, command }) => {
   return {
     base: './',
     publicDir: false,
+    resolve: {
+      alias: nezha
+        ? [
+            {
+              find: './utils/http',
+              replacement: fileURLToPath(new URL('./src/nezha/api.js', import.meta.url)),
+            },
+            {
+              find: '../utils/api',
+              replacement: fileURLToPath(new URL('./src/nezha/api.js', import.meta.url)),
+            },
+            {
+              find: '../composables/live',
+              replacement: fileURLToPath(new URL('./src/nezha/live.js', import.meta.url)),
+            },
+          ]
+        : [],
+    },
     plugins: [
       vue(),
       iconPlugin,

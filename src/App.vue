@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import { bootstrap } from './utils/http'
 import {
   t,
+  nezha,
   lang,
   languageOptions,
   setLang,
@@ -122,7 +123,8 @@ function manage() {
   <footer>
     <Art name="Starfish" :size="18" />
     <Tip :text="primary.config?.version">
-      <a
+      <a v-if="nezha" href="https://github.com/nezhahq/nezha" target="_blank" rel="noopener noreferrer">Powered by Nezha</a>
+      <a v-else
         href="https://github.com/huilang-me/CF-Server-Monitor/"
         target="_blank"
         rel="noopener noreferrer"

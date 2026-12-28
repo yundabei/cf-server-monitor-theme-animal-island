@@ -1,7 +1,7 @@
 import { t } from './config'
 export const present = (x) => x !== false && x !== undefined
 export const valid = (x) => x != null && x !== false && Number.isFinite(Number(x))
-export const online = (s) => Date.now() - Number(s.last_updated) < 300000
+export const online = (s) => s.liveUntil != null ? Date.now() < s.liveUntil : Date.now() - Number(s.last_updated) < 300000
 export const pct = (used, total) => (valid(used) && total > 0 ? (100 * used) / total : undefined)
 export const num = (v, places = 1) => (valid(v) ? String(+Number(v).toFixed(places)) : '—')
 export function bytes(value, speed = false) {
@@ -29,6 +29,7 @@ export function gpu(s) {
   }
 }
 export function nodes(config) {
+  if (config.probeNodes) return config.probeNodes
   return ['ct', 'cu', 'cm', 'bd', 'node_1', 'node_2', 'node_3', 'node_4'].map((id, i) => ({
     id,
     name:

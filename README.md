@@ -12,6 +12,10 @@
 
 Vue 3 负责 Hash 路由、数据和视图，`src/components/Ui.vue` 挂载 React 版 animal-island-ui 的按钮、输入框、选择器、飘带标题、价格滚动（CountUp）、到期倒计时（Countdown）和返回顶部（BackTop）。图标来自 naive-icons。海岸和动物头像是为本主题生成的本地插画。
 
+## 哪吒 V1 可选构建
+
+使用哪吒面板时可运行 `npm ci` 和 `npm run build:nezha`。详见[哪吒同源部署和测试](docs/nezha.md)。下方默认构建、演示和 Worker 安装说明适用于 CF-Server-Monitor。
+
 ## 快速预览
 
 建议 Node.js 24。进入源码目录运行以下命令。

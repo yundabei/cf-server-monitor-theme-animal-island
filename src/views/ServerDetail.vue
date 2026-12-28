@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { t, localeInfo, sites, primary, ranges, jwt, admin } from '../utils/config'
+import { t, nezha, localeInfo, sites, primary, ranges, jwt, admin } from '../utils/config'
 import { server, history } from '../utils/api'
 import { useFeed, samples } from '../composables/live'
 import { mb, gpu, bytes, nodes, probe, present, valid, online } from '../utils/metrics'
@@ -17,7 +17,7 @@ const current = ref(),
   hours = ref(0.167),
   err = ref(''),
   busy = ref(false)
-const lines = nodes(site.config)
+const lines = computed(() => nodes(site.config))
 let serial = 0
 function normalize(row) {
   const out = { ...row }
@@ -117,12 +117,13 @@ const specGroups = computed(() => {
     { key: t('累计下载', 'Downloaded'), val: bytes(s.net_rx) },
     {
       key: t('本月上行 / 下行', 'Monthly up / down'),
-      val: flags.show_tf && [bytes(s.net_tx_monthly), bytes(s.net_rx_monthly)].join(' / '),
+      val: !nezha && flags.show_tf && [bytes(s.net_tx_monthly), bytes(s.net_rx_monthly)].join(' / '),
     },
   ])
-  const probes = lines
+  const probes = lines.value
     .map((n) => {
-      const pingRaw = s['ping_' + n.id]
+      const key = 'ping_' + n.id
+      const pingRaw = nezha ? rows.value.findLast((r) => r[key] !== undefined)?.[key] : s[key]
       const lossRaw = s['loss_' + n.id]
       const ping = probe(pingRaw, 'ping')
       const loss = probe(lossRaw, 'loss')
@@ -148,7 +149,7 @@ const specGroups = computed(() => {
   return { hardware, network, probes, meta }
 })
 const charts = computed(() => {
-  const net = (k) => lines.map((n) => [k + '_' + n.id, n.name])
+  const net = (k) => lines.value.map((n) => [k + '_' + n.id, n.name])
   const gpus = new Map(
     [current.value, ...rows.value].flatMap((s) => gpu(s).map((g) => ['gpu_' + g.id, g.name])),
   )
