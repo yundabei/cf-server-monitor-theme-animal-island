@@ -50,21 +50,33 @@ const expiryTip = computed(() =>
     </div>
     <div v-if="cost" class="cost">
       <span>{{ t('费用', 'Cost') }}{{ cost.cycle ? ' / ' + cost.cycle : '' }}</span>
-      <Tip :text="remainingTip" placement="top-start">
-        <strong v-if="cost.free" class="free">{{ t('免费', 'Free') }}</strong>
-        <strong v-else class="amount"
-          ><Ui kind="countup" :value="cost.amount" :prefix="cost.currency || undefined"
-        /></strong>
+      <Tip v-if="cost.free" :text="remainingTip" placement="top-start">
+        <strong class="free">{{ t('免费', 'Free') }}</strong>
       </Tip>
+      <strong v-else class="amount"
+        ><Ui
+          kind="countup"
+          :value="cost.amount"
+          :prefix="cost.currency || undefined"
+          :tip="remainingTip"
+          placement="top-start"
+      /></strong>
     </div>
     <div v-if="expiry" class="expiry">
       <time :datetime="server.expire_date"
         >{{ String(server.expire_date).slice(0, 10) }} {{ t('到期', 'expiry') }}</time
       >
-      <Tip :text="expiryTip" placement="top-end">
-        <strong v-if="expired" class="expired">{{ t('已到期', 'Expired') }}</strong>
-        <Ui v-else kind="countdown" :value="expiry" @finish="finished = $event" />
+      <Tip v-if="expired" :text="expiryTip" placement="top-end">
+        <strong class="expired">{{ t('已到期', 'Expired') }}</strong>
       </Tip>
+      <Ui
+        v-else
+        kind="countdown"
+        :value="expiry"
+        :tip="expiryTip"
+        placement="top-end"
+        @finish="finished = $event"
+      />
     </div>
   </div>
 </template>
@@ -101,7 +113,8 @@ const expiryTip = computed(() =>
   margin-left: auto;
   justify-items: end;
 }
-.billing .ui {
+.billing :deep([role='status']),
+.billing :deep([role='timer']) {
   zoom: 0.74;
 }
 .amount {
@@ -121,7 +134,8 @@ const expiryTip = computed(() =>
   color: var(--animal-down);
 }
 @container (max-width: 295px) {
-  .billing .ui {
+  .billing :deep([role='status']),
+  .billing :deep([role='timer']) {
     zoom: 0.65;
   }
 }

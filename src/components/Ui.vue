@@ -79,8 +79,8 @@ function paint() {
     })
   else if (kind === 'select') item = el(Select, { value, options, onChange: change, 'aria-label': label })
   else if (kind === 'title') item = el(Title, { color: 'app-teal', size: 'middle' }, label)
-  else if (kind === 'countup')
-    item = el(CountUp, {
+  else if (kind === 'countup') {
+    const counter = el(CountUp, {
       end: value,
       prefix: prefix ? el('span', { style: { fontSize: '1.35em', color: '#8b7355', marginRight: '2px' } }, prefix) : undefined,
       decimalPlaces: 2,
@@ -90,8 +90,9 @@ function paint() {
       size: 'small',
       style: { padding: '4px 8px' },
     })
-  else if (kind === 'countdown')
-    item = el(Countdown, {
+    item = tip ? el(Tooltip, { title: tip, variant: 'island', bordered: true, placement }, counter) : counter
+  } else if (kind === 'countdown') {
+    const timer = el(Countdown, {
       key: value,
       value,
       format: t('DD天 HH:mm:ss', 'DDd HH:mm:ss'),
@@ -100,7 +101,8 @@ function paint() {
       style: { padding: '4px 8px' },
       onFinish: () => emit('finish', value),
     })
-  else if (kind === 'backtop')
+    item = tip ? el(Tooltip, { title: tip, variant: 'island', bordered: true, placement }, timer) : timer
+  } else if (kind === 'backtop')
     item = el(BackTop, { visibilityHeight: 180, duration: reducedMotion.matches ? 1 : 350 })
   else if (kind === 'loading')
     item = el(Loading, {
