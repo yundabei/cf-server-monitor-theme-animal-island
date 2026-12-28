@@ -1,7 +1,7 @@
 <script setup>
 import { computed, useId } from 'vue'
 import { valid, num, present, bytes } from '../utils/metrics'
-import { t } from '../utils/config'
+import { t, localeInfo } from '../utils/config'
 import { smoothCurve } from '../utils/curve'
 const p = defineProps({ rows: Array, lines: Array, mini: Boolean, unit: String, start: Number, end: Number })
 const plotId = useId()
@@ -45,7 +45,7 @@ function inspect(e) {
   cursor.value = lo > 0 && target - ts[lo - 1] < ts[lo] - target ? ts[lo - 1] : ts[lo]
 }
 const stamp = (v) =>
-  new Date(v).toLocaleString([], {
+  new Date(v).toLocaleString(localeInfo.value.dateLocale, {
     month: 'numeric',
     day: 'numeric',
     hour: '2-digit',

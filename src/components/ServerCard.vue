@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watchEffect } from 'vue'
-import { t, sites } from '../utils/config'
+import { t, localeInfo, sites } from '../utils/config'
 import { bytes, mb, pct, num, valid, uptime, osIcon, online, nodes, probe, present } from '../utils/metrics'
 import Plot from './Plot.vue'
 import Billing from './Billing.vue'
@@ -133,8 +133,8 @@ const to = computed(() => ({
         :class="{ below: tipBelow }"
         :style="{ gridTemplateColumns: 'minmax(0, 1fr) repeat(' + paths.length + ', auto)' }"
       >
-        <time :title="new Date(cursor).toLocaleString()">{{
-          new Date(cursor).toLocaleTimeString([], { hour12: false })
+        <time :title="new Date(cursor).toLocaleString(localeInfo.dateLocale)">{{
+          new Date(cursor).toLocaleTimeString(localeInfo.dateLocale, { hour12: false })
         }}</time>
         <b v-for="{ type, label } in paths" :key="type">{{ label }}</b>
         <template v-for="(line, j) in preview" :key="line.id">

@@ -1,6 +1,6 @@
 <script setup>
-import { onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
-import { t } from '../utils/config'
+import { onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
+import { lang, t } from '../utils/config'
 import { createRoot } from 'react-dom/client'
 import { createElement as el } from 'react'
 import { Button, Select, Input, Title, Countdown, CountUp, BackTop } from 'animal-island-ui'
@@ -18,6 +18,7 @@ const props = defineProps({
   kind: String,
   label: String,
   value: [String, Number],
+  prefix: String,
   options: Array,
   icon: String,
   primary: Boolean,
@@ -38,7 +39,7 @@ const icons = {
   save: SaveIcon,
 }
 function paint() {
-  const { kind, label, value, options, icon, primary, active, disabled } = props
+  const { kind, label, value, prefix, options, icon, primary, active, disabled } = props
   const graphic = icon && el(icons[icon], { size: 21, color: 'currentColor' })
   const change = (v) => emit('change', v)
   let item
@@ -58,6 +59,7 @@ function paint() {
   else if (kind === 'countup')
     item = el(CountUp, {
       end: value,
+      prefix: prefix ? el('span', { style: { fontSize: '1.35em', color: '#8b7355', marginRight: '2px' } }, prefix) : undefined,
       decimalPlaces: 2,
       isCounting: true,
       duration: reducedMotion.matches ? 0 : 0.8,
@@ -98,6 +100,7 @@ onMounted(() => {
   paint()
 })
 onUpdated(paint)
+watch(lang, () => root && paint())
 onBeforeUnmount(() => root.unmount())
 </script>
 <template><span ref="host" class="ui" :class="kind"></span></template>

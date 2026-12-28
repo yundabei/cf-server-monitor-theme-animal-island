@@ -22,7 +22,7 @@ const expired = computed(() => finished.value === expiry.value || expiry.value <
     <div v-if="cost" class="cost">
       <span>{{ t('费用', 'Cost') }}{{ cost.cycle ? ' / ' + cost.cycle : '' }}</span>
       <strong v-if="cost.free" class="free">{{ t('免费', 'Free') }}</strong>
-      <strong v-else class="amount">{{ cost.currency }}<Ui kind="countup" :value="cost.amount" /></strong>
+      <strong v-else class="amount"><Ui kind="countup" :value="cost.amount" :prefix="cost.currency || undefined" /></strong>
     </div>
     <div v-if="expiry" class="expiry">
       <time :datetime="server.expire_date"

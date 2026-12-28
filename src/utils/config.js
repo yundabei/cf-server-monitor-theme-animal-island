@@ -1,4 +1,6 @@
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, watchEffect } from 'vue'
+import { LANG_STORAGE_KEY, dict, languages, normalizeLang } from './i18n'
+
 const meta = (name) => document.querySelector('meta[name="' + name + '"]')?.content
 const origins = (meta('apiBase') || location.origin)
   .split(',')
@@ -17,9 +19,32 @@ export const sites = [...new Set(origins)].map((base, index) =>
   }),
 )
 export const primary = sites[0]
-export const lang = ref(navigator.language.startsWith('zh') ? 'zh' : 'en')
-export const t = (zh, en) => (lang.value === 'zh' ? zh : en)
+const savedLang = (() => {
+  try {
+    return normalizeLang(localStorage.getItem(LANG_STORAGE_KEY))
+  } catch {
+    return ''
+  }
+})()
+export const lang = ref(savedLang || normalizeLang(navigator.language) || 'en')
+export const languageOptions = languages.map(({ key, label }) => ({ key, label }))
+export const localeInfo = computed(() => languages.find((item) => item.key === lang.value) || languages[0])
+export function setLang(next) {
+  const normalized = normalizeLang(next)
+  if (!normalized) return
+  lang.value = normalized
+  try {
+    localStorage.setItem(LANG_STORAGE_KEY, normalized)
+  } catch {}
+}
+export const t = (zh, en) => {
+  if (lang.value === 'zh') return zh
+  return dict[lang.value]?.[zh] ?? en ?? zh
+}
 export const title = ref(document.title)
+watchEffect(() => {
+  document.documentElement.lang = localeInfo.value.htmlLang
+})
 const system = matchMedia('(prefers-color-scheme: dark)')
 const darkSystem = ref(system.matches)
 system.onchange = (e) => (darkSystem.value = e.matches)
@@ -30,8 +55,8 @@ export const dark = computed(() =>
 export const filters = reactive({ needle: '', group: '*' })
 export const layout = ref('grid')
 export function applyConfig(c) {
-  if (['en', 'zh'].includes(c.default_language)) lang.value = c.default_language
-  document.documentElement.lang = t('zh-CN', 'en')
+  const configured = normalizeLang(c.default_language)
+  if (!savedLang && configured) lang.value = configured
   title.value = document.title = c.site_title || document.title || t('服务器监控', 'Server Monitor')
   preference.value = c.preferred_theme || 'auto'
   layout.value = c.theme_options?.island_layout === 'list' ? 'list' : 'grid'

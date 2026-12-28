@@ -285,7 +285,11 @@ async function run({
       return
     }
     const select = async (label) => {
-      await page.locator('.select').click()
+      await page.locator('.toolbar .select').click()
+      await page.getByText(label, { exact: true }).last().click()
+    }
+    const switchLang = async (label) => {
+      await page.locator('.lang-switch').click()
       await page.getByText(label, { exact: true }).last().click()
     }
     if (timeout) {
@@ -375,6 +379,30 @@ async function run({
         .locator('.countup [role=status]')
         .filter({ hasText: '9.90' })
         .waitFor({ timeout: 3000 })
+      const amount = cards.first().locator('.cost .amount')
+      assert.equal(await amount.evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('')), '')
+      assert.match(await cards.first().locator('.cost .countup').innerText(), /¥\s*9\.90/)
+      assert.equal(await page.locator('.summary-stats .stat').count(), 6)
+      assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /当前吞吐/)
+      if (!priv) {
+        await switchLang('繁體中文')
+        assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-TW')
+        assert.match(await page.locator('.summary').innerText(), /全島概覽/)
+        assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /目前吞吐/)
+        await switchLang('English')
+        assert.equal(await page.evaluate(() => document.documentElement.lang), 'en')
+        assert.match(await page.locator('.summary').innerText(), /Island overview/)
+        assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /Throughput/)
+        assert.match(await cards.first().locator('[role=timer] > span:last-child').textContent(), /^\d+d \d\d:\d\d:\d\d$/)
+        await switchLang('日本語')
+        assert.equal(await page.evaluate(() => document.documentElement.lang), 'ja')
+        assert.match(await page.locator('.summary').innerText(), /島の概要/)
+        assert.match(await page.locator('.summary-stats .stat').nth(5).innerText(), /現在スループット/)
+        assert.match(await cards.first().locator('[role=timer] > span:last-child').textContent(), /^\d+日 \d\d:\d\d:\d\d$/)
+        assert.equal(await page.evaluate(() => localStorage.getItem('island_lang')), 'ja')
+        await switchLang('简体中文')
+        assert.equal(await page.evaluate(() => document.documentElement.lang), 'zh-CN')
+      }
       await page.setViewportSize({ width: 320, height: 620 })
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320)
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
@@ -396,6 +424,10 @@ async function run({
     await page.locator('.server').first().click()
     await page.locator('.charts .panel').first().waitFor()
     await page.locator('.server .billing [role=timer]').waitFor({ timeout: 3000 })
+    await page.locator('.server .countup [role=status]').filter({ hasText: '9.90' }).waitFor({ timeout: 3000 })
+    assert.match(await page.locator('.server .cost .countup').innerText(), /¥\s*9\.90/)
+    assert.ok((await page.locator('.specs .spec-group').count()) >= 3)
+    assert.ok((await page.locator('.specs .probe-card').count()) >= 3)
     if (!priv && !turn) await checkButtonContrast(page.getByRole('button', { name: '返回列表' }))
     await page.locator('.connection.live').waitFor()
     assert.deepEqual(connections, ['all', 'node-0'])

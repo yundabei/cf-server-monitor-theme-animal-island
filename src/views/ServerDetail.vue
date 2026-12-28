@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { t, sites, primary, ranges, jwt, admin } from '../utils/config'
+import { t, localeInfo, sites, primary, ranges, jwt, admin } from '../utils/config'
 import { server, history } from '../utils/api'
 import { useFeed, samples } from '../composables/live'
 import { mb, gpu, bytes, nodes, probe, present, valid, online } from '../utils/metrics'
@@ -90,42 +90,62 @@ useFeed(
     append([patch])
   },
 )
-const details = computed(() => {
+const specGroups = computed(() => {
   const s = current.value,
     flags = { ...site.list?.sysConfig, ...s.sysConfig }
   const pair = (k) => (valid(s[k + '_total']) ? mb(s[k + '_used']) + ' / ' + mb(s[k + '_total']) : null)
-  return [
-    [t('处理器', 'Processor'), s.cpu_info],
-    [t('核心', 'Cores'), s.cpu_cores],
-    [t('架构', 'Architecture'), s.arch],
-    [t('内核', 'Kernel'), s.kernel_version],
-    [t('内存', 'RAM'), pair('ram')],
-    ['Swap', pair('swap')],
-    [t('磁盘', 'Disk'), pair('disk')],
-    [t('负载', 'Load'), s.load_avg],
-    [t('进程', 'Processes'), s.processes],
-    ['TCP / UDP', [s.tcp_conn ?? '—', s.udp_conn ?? '—'].join(' / ')],
-    [t('累计上传', 'Uploaded'), bytes(s.net_tx)],
-    [t('累计下载', 'Downloaded'), bytes(s.net_rx)],
-    [
-      t('网络', 'Network'),
-      [s.ip_v4 === '1' ? 'IPv4' : '', s.ip_v6 === '1' ? 'IPv6' : ''].filter(Boolean).join(' / '),
-    ],
-    [t('标签', 'Tags'), s.tags],
-    [t('探针版本', 'Agent'), s.agent_version],
-    [t('最近上报', 'Last update'), s.last_updated && new Date(+s.last_updated).toLocaleString()],
-    [
-      t('本月上行 / 下行', 'Monthly up / down'),
-      flags.show_tf && [bytes(s.net_tx_monthly), bytes(s.net_rx_monthly)].join(' / '),
-    ],
-    ...gpu(s).map((g) => [g.name, valid(g.info) ? g.info + '%' : '—']),
-    ...lines.flatMap((n) =>
-      ['ping', 'loss'].map((k) => [
-        n.name + ' ' + (k === 'ping' ? t('延迟', 'RTT') : t('丢包', 'Loss')),
-        probe(s[k + '_' + n.id], k),
-      ]),
-    ),
-  ].filter(([, v]) => v || v === 0)
+  const keep = (rows) => rows.filter((r) => r.val || r.val === 0)
+  const hardware = keep([
+    { key: t('处理器', 'Processor'), val: s.cpu_info, wide: true },
+    { key: t('核心', 'Cores'), val: s.cpu_cores },
+    { key: t('架构', 'Architecture'), val: s.arch },
+    { key: t('内核', 'Kernel'), val: s.kernel_version },
+    { key: t('内存', 'RAM'), val: pair('ram') },
+    { key: 'Swap', val: pair('swap') },
+    { key: t('磁盘', 'Disk'), val: pair('disk') },
+    { key: t('负载', 'Load'), val: s.load_avg },
+    { key: t('进程', 'Processes'), val: s.processes },
+    { key: 'TCP / UDP', val: [s.tcp_conn ?? '—', s.udp_conn ?? '—'].join(' / ') },
+    ...gpu(s).map((g) => ({ key: g.name, val: valid(g.info) ? g.info + '%' : '—' })),
+  ])
+  const network = keep([
+    {
+      key: t('网络', 'Network'),
+      val: [s.ip_v4 === '1' ? 'IPv4' : '', s.ip_v6 === '1' ? 'IPv6' : ''].filter(Boolean).join(' / '),
+    },
+    { key: t('累计上传', 'Uploaded'), val: bytes(s.net_tx) },
+    { key: t('累计下载', 'Downloaded'), val: bytes(s.net_rx) },
+    {
+      key: t('本月上行 / 下行', 'Monthly up / down'),
+      val: flags.show_tf && [bytes(s.net_tx_monthly), bytes(s.net_rx_monthly)].join(' / '),
+    },
+  ])
+  const probes = lines
+    .map((n) => {
+      const pingRaw = s['ping_' + n.id]
+      const lossRaw = s['loss_' + n.id]
+      const ping = probe(pingRaw, 'ping')
+      const loss = probe(lossRaw, 'loss')
+      if (!ping && !loss) return null
+      return {
+        id: n.id,
+        name: n.name,
+        ping,
+        loss,
+        pingTone: pingRaw === null ? 'down' : '',
+        lossTone: lossRaw === null || Number(lossRaw) > 0 ? 'down' : valid(lossRaw) ? 'up' : '',
+      }
+    })
+    .filter(Boolean)
+  const meta = keep([
+    { key: t('标签', 'Tags'), val: s.tags },
+    { key: t('探针版本', 'Agent'), val: s.agent_version },
+    {
+      key: t('最近上报', 'Last update'),
+      val: s.last_updated && new Date(+s.last_updated).toLocaleString(localeInfo.value.dateLocale),
+    },
+  ])
+  return { hardware, network, probes, meta }
 })
 const charts = computed(() => {
   const net = (k) => lines.map((n) => [k + '_' + n.id, n.name])
@@ -197,12 +217,53 @@ const charts = computed(() => {
     <template v-if="current">
       <div class="details">
         <ServerCard :s="current" :site="site" :index="index" detail />
-        <dl class="panel">
-          <div v-for="([key, val], i) in details" :key="i">
-            <dt>{{ key }}</dt>
-            <dd>{{ val }}</dd>
-          </div>
-        </dl>
+        <div class="panel specs">
+          <section v-if="specGroups.hardware.length" class="spec-group">
+            <h3><Art name="Cpu" :size="18" />{{ t('硬件与系统', 'System & Hardware') }}</h3>
+            <dl class="spec-grid">
+              <div v-for="item in specGroups.hardware" :key="item.key" :class="{ wide: item.wide }">
+                <dt>{{ item.key }}</dt>
+                <dd>{{ item.val }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section v-if="specGroups.network.length" class="spec-group">
+            <h3><Art name="Globe" :size="18" />{{ t('网络与流量', 'Network & Traffic') }}</h3>
+            <dl class="spec-grid spec-net">
+              <div v-for="item in specGroups.network" :key="item.key">
+                <dt>{{ item.key }}</dt>
+                <dd>{{ item.val }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section v-if="specGroups.probes.length" class="spec-group">
+            <h3><Art name="Wifi" :size="18" />{{ t('线路监测', 'Line Quality') }}</h3>
+            <div class="probe-grid">
+              <div v-for="(item, idx) in specGroups.probes" :key="item.id" class="probe-card">
+                <div class="probe-head">
+                  <i class="probe-dot" :style="{ background: 'var(--line' + (idx % 8) + ')' }"></i>
+                  <span>{{ item.name }}</span>
+                </div>
+                <div class="probe-vals">
+                  <span v-if="item.ping">
+                    <small>{{ t('延迟', 'RTT') }}</small>
+                    <strong :class="item.pingTone">{{ item.ping }}</strong>
+                  </span>
+                  <span v-if="item.loss">
+                    <small>{{ t('丢包', 'Loss') }}</small>
+                    <strong :class="item.lossTone">{{ item.loss }}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+          <dl v-if="specGroups.meta.length" class="spec-foot">
+            <div v-for="item in specGroups.meta" :key="item.key">
+              <dt>{{ item.key }}</dt>
+              <dd>{{ item.val }}</dd>
+            </div>
+          </dl>
+        </div>
       </div>
       <div class="toolbar">
         <h1><Art name="Activity" :size="30" />{{ t('历史趋势', 'History') }}</h1>

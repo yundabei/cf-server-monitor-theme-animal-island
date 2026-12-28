@@ -2,7 +2,19 @@
 import { ref, computed, watchEffect, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import { bootstrap } from './utils/http'
-import { t, sites, primary, title, admin, applyConfig, dark, preference } from './utils/config'
+import {
+  t,
+  lang,
+  languageOptions,
+  setLang,
+  sites,
+  primary,
+  title,
+  admin,
+  applyConfig,
+  dark,
+  preference,
+} from './utils/config'
 
 const route = useRoute()
 const ready = ref(false)
@@ -50,6 +62,14 @@ function manage() {
       >
       <div class="actions">
         <span class="connection" :class="state"><i class="dot"></i>{{ caption }}</span>
+        <Ui
+          kind="select"
+          class="lang-switch"
+          :value="lang"
+          :options="languageOptions"
+          :label="t('切换语言', 'Language')"
+          @change="setLang"
+        />
         <Ui
           kind="icon"
           :icon="dark ? 'light' : 'dark'"

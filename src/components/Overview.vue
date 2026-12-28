@@ -5,12 +5,15 @@ import { bytes } from '../utils/metrics'
 const stats = computed(() => {
   const all = sites.map((s) => s.list?.stats).filter(Boolean)
   const sum = (k) => all.reduce((v, s) => v + Number(s[k] || 0), 0)
+  const outSpeed = sum('globalSpeedOut')
+  const inSpeed = sum('globalSpeedIn')
   return [
     ['Server', t('服务器', 'Servers'), sum('total')],
     ['CloudSun', t('在线', 'Online'), sum('online')],
     ['CloudOff', t('离线', 'Offline'), sum('offline')],
-    ['ArrowUp', t('总上传', 'Upload'), bytes(sum('globalSpeedOut'), true)],
-    ['ArrowDown', t('总下载', 'Download'), bytes(sum('globalSpeedIn'), true)],
+    ['ArrowUp', t('总上传', 'Upload'), bytes(outSpeed, true)],
+    ['ArrowDown', t('总下载', 'Download'), bytes(inSpeed, true)],
+    ['Exchange', t('当前吞吐', 'Throughput'), bytes(outSpeed + inSpeed, true)],
   ].map(([icon, label, n]) => ({ icon, label, n: all.length ? String(n).split(' ') : ['—'] }))
 })
 </script>
