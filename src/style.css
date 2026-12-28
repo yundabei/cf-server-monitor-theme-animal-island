@@ -1048,10 +1048,12 @@ dd {
   .brand {
     font-size: 18px;
   }
-  .manage button span:last-child {
+  .manage button span:last-child,
+  .theme-switch button span:last-child {
     display: none;
   }
-  .manage button {
+  .manage button,
+  .theme-switch button {
     width: 40px;
     padding-inline: 0;
     min-width: 0;

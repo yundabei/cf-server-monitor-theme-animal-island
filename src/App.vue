@@ -14,6 +14,7 @@ import {
   applyConfig,
   dark,
   preference,
+  cycleTheme,
 } from './utils/config'
 
 const route = useRoute()
@@ -34,6 +35,14 @@ const caption = computed(
       retry: t('重连中', 'Reconnecting'),
       empty: t('暂无数据', 'No data'),
     })[state.value],
+)
+const themeLabel = computed(
+  () =>
+    ({
+      light: t('浅色', 'Light'),
+      dark: t('深色', 'Dark'),
+      auto: t('跟随系统', 'System'),
+    })[preference.value],
 )
 watchEffect(() => (document.documentElement.dataset.theme = dark.value ? 'dark' : 'light'))
 onMounted(async () => {
@@ -71,10 +80,10 @@ function manage() {
           @change="setLang"
         />
         <Ui
-          kind="icon"
-          :icon="dark ? 'light' : 'dark'"
-          :label="dark ? t('浅色模式', 'Light mode') : t('深色模式', 'Dark mode')"
-          @press="preference = dark ? 'light' : 'dark'"
+          class="theme-switch"
+          :icon="preference"
+          :label="themeLabel"
+          @press="cycleTheme"
         />
         <Ui class="manage" icon="admin" :label="t('管理后台', 'Admin')" @press="manage" />
       </div>

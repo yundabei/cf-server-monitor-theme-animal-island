@@ -11,6 +11,7 @@ import {
   SettingsIcon,
   MoonIcon,
   SunIcon,
+  MonitorIcon,
   ArrowLeftIcon,
   SaveIcon,
 } from 'naive-icons'
@@ -35,6 +36,7 @@ const icons = {
   admin: SettingsIcon,
   dark: MoonIcon,
   light: SunIcon,
+  auto: MonitorIcon,
   back: ArrowLeftIcon,
   save: SaveIcon,
 }

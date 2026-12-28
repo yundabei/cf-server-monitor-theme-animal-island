@@ -45,10 +45,31 @@ export const title = ref(document.title)
 watchEffect(() => {
   document.documentElement.lang = localeInfo.value.htmlLang
 })
+const THEME_STORAGE_KEY = 'island_theme'
+const validTheme = (v) => (['light', 'dark', 'auto'].includes(v) ? v : '')
+const savedTheme = (() => {
+  try {
+    return validTheme(localStorage.getItem(THEME_STORAGE_KEY))
+  } catch {
+    return ''
+  }
+})()
 const system = matchMedia('(prefers-color-scheme: dark)')
 const darkSystem = ref(system.matches)
-system.onchange = (e) => (darkSystem.value = e.matches)
-export const preference = ref('auto')
+system.addEventListener('change', (e) => (darkSystem.value = e.matches))
+export const preference = ref(savedTheme || 'light')
+export function setPreference(next) {
+  const mode = validTheme(next)
+  if (!mode) return
+  preference.value = mode
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, mode)
+  } catch {}
+}
+export function cycleTheme() {
+  const order = ['light', 'dark', 'auto']
+  setPreference(order[(order.indexOf(preference.value) + 1) % order.length])
+}
 export const dark = computed(() =>
   preference.value === 'auto' ? darkSystem.value : preference.value === 'dark',
 )
@@ -58,7 +79,6 @@ export function applyConfig(c) {
   const configured = normalizeLang(c.default_language)
   if (!savedLang && configured) lang.value = configured
   title.value = document.title = c.site_title || document.title || t('服务器监控', 'Server Monitor')
-  preference.value = c.preferred_theme || 'auto'
   layout.value = c.theme_options?.island_layout === 'list' ? 'list' : 'grid'
   const image = c.custom_bg || meta('backgroundImage')
   if (image) document.body.style.backgroundImage = 'url(' + JSON.stringify(image) + ')'

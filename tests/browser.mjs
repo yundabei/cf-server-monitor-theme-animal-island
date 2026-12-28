@@ -121,6 +121,7 @@ async function run({
           authorization: authorized,
           turnstile_enabled: turn,
           turnstile_site_key: 'test-only',
+          preferred_theme: 'dark',
           theme_options: { extra: 42 },
           frontend_ws_timeout_minutes: timeout ? 0.015 : 0,
         })
@@ -323,11 +324,29 @@ async function run({
     assert.equal(await page.locator('.probes').count(), turn ? 0 : 5)
     if (!turn) {
       if (!priv) {
-        const mode = page.locator('.actions .icon button')
-        await checkButtonContrast(page.locator('.manage button'))
-        await mode.click()
+        const mode = page.locator('.theme-switch button')
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light')
+        assert.match(await mode.innerText(), /浅色/)
         await checkButtonContrast(mode)
         await checkButtonContrast(page.locator('.manage button'))
+        await mode.click()
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark')
+        assert.equal(await page.evaluate(() => localStorage.getItem('island_theme')), 'dark')
+        assert.match(await mode.innerText(), /深色/)
+        await checkButtonContrast(mode)
+        await checkButtonContrast(page.locator('.manage button'))
+        await mode.click()
+        assert.equal(await page.evaluate(() => localStorage.getItem('island_theme')), 'auto')
+        assert.match(await mode.innerText(), /跟随系统/)
+        await page.emulateMedia({ colorScheme: 'dark' })
+        await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark')
+        await page.emulateMedia({ colorScheme: 'light' })
+        await page.waitForFunction(() => document.documentElement.dataset.theme === 'light')
+        await mode.click()
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light')
+        assert.equal(await page.evaluate(() => localStorage.getItem('island_theme')), 'light')
+        await mode.click()
+        assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark')
       }
       const probes = page.locator('.probes').first()
       const ping = probes.locator('svg').first()
