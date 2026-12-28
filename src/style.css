@@ -167,6 +167,7 @@ a:focus-visible {
   flex-shrink: 0;
   max-width: 39%;
 }
+.meta > .tip-wrap,
 .meta img {
   flex-shrink: 0;
 }
@@ -221,7 +222,7 @@ h1 {
 }
 .brand b,
 .who h2,
-.meta span {
+.meta > span:not(.tip-wrap) {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
