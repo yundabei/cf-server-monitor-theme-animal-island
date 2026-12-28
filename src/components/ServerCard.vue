@@ -83,16 +83,18 @@ const to = computed(() => ({
     <div class="identity">
       <img :src="portrait" class="portrait" alt="" />
       <div class="who">
-        <h2 :title="s.name">{{ s.name || s.id }}</h2>
+        <Tip :text="s.name" block>
+          <h2>{{ s.name || s.id }}</h2>
+        </Tip>
         <div class="meta">
-          <img
-            v-if="/^[a-z]{2}$/i.test(s.region)"
-            class="flag"
-            :alt="s.region"
-            :title="s.region"
-            :src="site.base + '/flags/' + s.region.toLowerCase() + '.svg'"
-          />
-          <span v-if="s.server_group">{{ s.server_group }}</span>
+          <Tip v-if="/^[a-z]{2}$/i.test(s.region)" :text="s.region">
+            <img
+              class="flag"
+              :alt="s.region"
+              :src="site.base + '/flags/' + s.region.toLowerCase() + '.svg'"
+            />
+          </Tip>
+          <span v-if="s.server_group" class="grp">{{ s.server_group }}</span>
           <img v-if="s.os" class="os" alt="" :src="site.base + '/os-icons/' + osIcon(s.os)" />
           <span>{{ s.os }}</span>
         </div>
@@ -100,22 +102,26 @@ const to = computed(() => ({
       <span class="badge"><i class="dot"></i>{{ up ? t('在线', 'Online') : t('离线', 'Offline') }}</span>
     </div>
     <div class="gauges">
-      <div class="gauge" v-for="[label, value, hint] in gauges" :key="label" :class="level(value)" :title="hint">
-        <span>{{ label }}</span>
-        <div class="track">
-          <div :style="{ width: (valid(value) ? Math.min(100, Math.max(0, value)) : 0) + '%' }"></div>
+      <Tip v-for="[label, value, hint] in gauges" :key="label" :text="hint" block>
+        <div class="gauge" :class="level(value)">
+          <span>{{ label }}</span>
+          <div class="track">
+            <div :style="{ width: (valid(value) ? Math.min(100, Math.max(0, value)) : 0) + '%' }"></div>
+          </div>
+          <b>{{ valid(value) ? num(value) + '%' : '—' }}</b>
         </div>
-        <b>{{ valid(value) ? num(value) + '%' : '—' }}</b>
-      </div>
+      </Tip>
     </div>
     <div class="rates">
-      <span :title="t('上传', 'Upload')"
-        ><Art name="Upload" :size="18" />{{ bytes(s.net_out_speed, true) }}</span
-      >
-      <span :title="t('下载', 'Download')"
-        ><Art name="Download" :size="18" />{{ bytes(s.net_in_speed, true) }}</span
-      >
-      <span :title="t('运行时间', 'Uptime')"><Art name="Clock" :size="17" />{{ uptime(s) }}</span>
+      <Tip :text="t('上传', 'Upload')">
+        <span><Art name="Upload" :size="18" />{{ bytes(s.net_out_speed, true) }}</span>
+      </Tip>
+      <Tip :text="t('下载', 'Download')">
+        <span><Art name="Download" :size="18" />{{ bytes(s.net_in_speed, true) }}</span>
+      </Tip>
+      <Tip :text="t('运行时间', 'Uptime')" placement="top-end">
+        <span><Art name="Clock" :size="17" />{{ uptime(s) }}</span>
+      </Tip>
     </div>
     <div
       v-if="paths.length"

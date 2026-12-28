@@ -214,6 +214,25 @@ const charts = computed(() => {
 <template>
   <main class="wrap detail">
     <Ui icon="back" :label="t('返回列表', 'All servers')" @press="$router.push('/')" />
+    <div v-if="!current && !site.error" class="details" aria-busy="true">
+      <article class="server skeleton-card">
+        <div class="identity">
+          <Ui kind="skeleton" variant="avatar" />
+          <div class="who skel-lines">
+            <Ui kind="skeleton" variant="text" width="55%" :height="22" />
+            <Ui kind="skeleton" variant="text" width="80%" :height="14" />
+          </div>
+        </div>
+        <Ui kind="skeleton" variant="paragraph" :rows="3" />
+        <Ui kind="skeleton" variant="rect" :height="68" />
+      </article>
+      <div class="panel specs">
+        <Ui kind="skeleton" variant="text" width="28%" :height="18" />
+        <Ui kind="skeleton" variant="rect" :height="48" />
+        <Ui kind="skeleton" variant="paragraph" :rows="4" />
+        <Ui kind="skeleton" variant="paragraph" :rows="3" />
+      </div>
+    </div>
     <template v-if="current">
       <div class="details">
         <ServerCard :s="current" :site="site" :index="index" detail />
@@ -278,10 +297,16 @@ const charts = computed(() => {
       <div v-if="err" class="notice" role="alert">
         {{ err }}<Ui :label="t('重试', 'Retry')" @press="change(hours)" />
       </div>
-      <div class="empty" v-if="busy || (!charts.length && !err)">
-        {{ busy ? t('加载中…', 'Loading…') : t('暂无历史数据', 'No history yet') }}
+      <section class="charts" v-if="busy" aria-busy="true">
+        <article class="panel skeleton-chart" v-for="n in 4" :key="n">
+          <Ui kind="skeleton" variant="text" width="32%" :height="20" />
+          <Ui kind="skeleton" variant="rect" :height="148" />
+        </article>
+      </section>
+      <div class="empty" v-else-if="!charts.length && !err">
+        {{ t('暂无历史数据', 'No history yet') }}
       </div>
-      <section class="charts" v-if="!busy">
+      <section class="charts" v-else>
         <article class="panel" v-for="c in charts" :key="c.name">
           <h2>{{ c.name }}</h2>
           <Plot

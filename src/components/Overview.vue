@@ -26,6 +26,7 @@ const stats = computed(() => {
     {
       icon: 'CloudSun',
       label: t('在线', 'Online'),
+      ready,
       ratio: ready ? [String(onlineCount), '/' + totalCount] : null,
       n: ['—'],
       hint: ready ? `${t('在线', 'Online')} ${onlineCount} · ${t('离线', 'Offline')} ${offlineCount}` : '',
@@ -33,18 +34,21 @@ const stats = computed(() => {
     {
       icon: 'Upload',
       label: t('总上传', 'Total Up'),
+      ready,
       n: ready ? String(bytes(totalTx)).split(' ') : ['—'],
       hint: '',
     },
     {
       icon: 'Download',
       label: t('总下载', 'Total Down'),
+      ready,
       n: ready ? String(bytes(totalRx)).split(' ') : ['—'],
       hint: '',
     },
     {
       icon: 'Sort',
       label: t('当前吞吐', 'Throughput'),
+      ready,
       n: ready ? String(bytes(outSpeed + inSpeed, true)).split(' ') : ['—'],
       hint: ready ? `↑ ${bytes(outSpeed, true)} · ↓ ${bytes(inSpeed, true)}` : '',
     },
@@ -56,15 +60,22 @@ const stats = computed(() => {
     <div class="summary">
       <Ui kind="title" :label="t('全岛概览', 'Island overview')" />
       <div class="summary-stats">
-        <div v-for="item in stats" :key="item.icon" class="stat" :title="item.hint || undefined">
-          <span><Art :name="item.icon" :size="22" />{{ item.label }}</span>
-          <strong v-if="item.ratio" class="ratio"
-            ><span class="up">{{ item.ratio[0] }}</span
-            ><span class="total">{{ item.ratio[1] }}</span></strong
-          >
-          <strong v-else
-            >{{ item.n[0] }} <small>{{ item.n[1] }}</small></strong
-          >
+        <div v-for="(item, idx) in stats" :key="item.icon" class="stat">
+          <Tip :text="item.hint" :placement="idx === stats.length - 1 ? 'bottom-end' : 'bottom'" block>
+            <div class="stat-inner">
+              <span><Art :name="item.icon" :size="22" />{{ item.label }}</span>
+              <div v-if="!item.ready" class="stat-skel">
+                <Ui kind="skeleton" variant="text" width="76px" :height="26" />
+              </div>
+              <strong v-else-if="item.ratio" class="ratio"
+                ><span class="up">{{ item.ratio[0] }}</span
+                ><span class="total">{{ item.ratio[1] }}</span></strong
+              >
+              <strong v-else
+                >{{ item.n[0] }} <small>{{ item.n[1] }}</small></strong
+              >
+            </div>
+          </Tip>
         </div>
       </div>
     </div>

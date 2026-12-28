@@ -43,6 +43,7 @@ async function run({
   multi = false,
   deep = false,
   retry = false,
+  slow = false,
   brokenAsset = '',
 }) {
   const ctx = await browser.newContext({ viewport: { width: 1360, height: 900 } })
@@ -111,6 +112,7 @@ async function run({
       const proof = h['x-turnstile-verified']
       if (!turn && (proof || h['x-turnstile-token'])) errors.push('unexpected challenge header')
       if (path === '/api/config') {
+        if (slow) await pause(450)
         if (h['x-turnstile-token'] === 'once') {
           challenges++
           return send({ verified: true, turnstile_verified: 'cached-' + challenges })
@@ -143,6 +145,7 @@ async function run({
       if (path === '/api/servers' && multi)
         data.servers = data.servers.slice(secondary ? 3 : 0, secondary ? 6 : 3)
       if (path === '/api/servers') {
+        if (slow) await pause(500)
         data.sysConfig.show_three_net_details = !turn
         if (!multi) {
           data.servers[1].traffic_calc_type = 'ul'
@@ -245,6 +248,18 @@ async function run({
       }),
     )
     await page.goto(origin + (deep ? '/#/server/node-2' : '/#/'))
+    if (slow) {
+      await page.locator('[role="status"]').filter({ hasText: '正在驶向岛屿…' }).waitFor({ timeout: 2000 })
+      await page.locator('.skeleton-card').first().waitFor({ timeout: 3000 })
+      assert.equal(await page.locator('.skeleton-card').count(), 6)
+      await page.locator('a.server').first().waitFor({ timeout: 3000 })
+      assert.equal(await page.locator('.skeleton-card').count(), 0)
+      await page.locator('.gauge').first().hover()
+      const tip = page.locator('.gauges [role="tooltip"][aria-hidden="false"]').first()
+      await tip.waitFor({ timeout: 2000 })
+      assert.ok((await tip.locator('svg path').count()) >= 1)
+      return
+    }
     if (brokenAsset) {
       const notice = page.getByRole('alert').filter({ hasText: '主题资源加载失败' })
       await notice.waitFor()
@@ -263,7 +278,10 @@ async function run({
     const credit = page.locator('footer a')
     assert.equal(await credit.textContent(), 'Powered by CF-Server-Monitor')
     assert.equal(await credit.getAttribute('href'), 'https://github.com/huilang-me/CF-Server-Monitor/')
-    assert.equal(await credit.getAttribute('title'), 'Demo')
+    assert.equal(await credit.getAttribute('title'), null)
+    await credit.hover()
+    await page.locator('footer [role="tooltip"][aria-hidden="false"]').filter({ hasText: 'Demo' }).waitFor()
+    await page.mouse.move(1, 1)
     if (deep) {
       await page.locator('.charts .panel').first().waitFor()
       assert.deepEqual(connections, ['node-2'])
@@ -409,6 +427,14 @@ async function run({
       assert.match(await page.locator('.summary-stats .stat').nth(1).innerText(), /总上传\s+\d[\d.]*\s+(?:GB|TB)(?!\/s)/)
       assert.match(await page.locator('.summary-stats .stat').nth(2).innerText(), /总下载\s+\d[\d.]*\s+(?:GB|TB)(?!\/s)/)
       assert.match(await page.locator('.summary-stats .stat').nth(3).innerText(), /当前吞吐\s+\d[\d.]*\s+\w+\/s/)
+      await page.locator('.summary-stats .stat').nth(3).hover()
+      await page
+        .locator('.summary-stats .stat')
+        .nth(3)
+        .locator('[role="tooltip"][aria-hidden="false"]')
+        .filter({ hasText: '↑' })
+        .waitFor()
+      await page.mouse.move(1, 1)
       assert.ok(await cards.first().locator('.gauge').nth(0).evaluate((el) => el.classList.contains('warn')))
       assert.ok(await cards.first().locator('.gauge').nth(2).evaluate((el) => el.classList.contains('ok')))
       assert.ok(await cards.nth(3).locator('.gauge').nth(2).evaluate((el) => el.classList.contains('hot')))
@@ -564,6 +590,7 @@ try {
     { timeout: true },
     { deep: true },
     { retry: true },
+    { slow: true },
     { brokenAsset: '.js' },
     { brokenAsset: '.css' },
   ]) {

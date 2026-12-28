@@ -37,6 +37,9 @@ const shown = computed(() =>
         .includes(needle.value.trim().toLowerCase()),
   ),
 )
+const loadingList = computed(
+  () => !sites.some((s) => s.list) && !sites.some((s) => s.error || s.status === 'failed'),
+)
 const canSave = computed(
   () =>
     primary.config?.authorization &&
@@ -93,6 +96,8 @@ async function save() {
             :active="layout === k"
             :primary="layout === k"
             :label="k === 'grid' ? t('卡片视图', 'Grid view') : t('列表视图', 'List view')"
+            :tip="k === 'grid' ? t('卡片视图', 'Grid view') : t('列表视图', 'List view')"
+            :placement="k === 'list' ? 'top-end' : 'top'"
             @press="setLayout(k)"
           />
         </div>
@@ -108,7 +113,20 @@ async function save() {
         @press="save"
       />
     </div>
-    <div class="cards" :class="layout">
+    <div v-if="loadingList" class="cards" :class="layout" aria-busy="true">
+      <article v-for="n in 6" :key="n" class="server skeleton-card">
+        <div class="identity">
+          <Ui kind="skeleton" variant="avatar" />
+          <div class="who skel-lines">
+            <Ui kind="skeleton" variant="text" width="58%" :height="20" />
+            <Ui kind="skeleton" variant="text" width="82%" :height="14" />
+          </div>
+        </div>
+        <Ui kind="skeleton" variant="paragraph" :rows="3" />
+        <Ui v-if="layout === 'grid'" kind="skeleton" variant="rect" :height="54" />
+      </article>
+    </div>
+    <div v-else class="cards" :class="layout">
       <ServerCard
         v-for="{ s, site, i } in shown"
         :key="site.index + ':' + s.id"

@@ -69,6 +69,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   background: radial-gradient(var(--animal-dots) 1.25px, transparent 1.5px) 0 0/18px 18px;
 }
 a {
@@ -103,8 +104,52 @@ a:focus-visible {
 .ui button:active {
   --animal-text-color: var(--animal-text-color-muted);
 }
-.ui.backtop {
+.ui.backtop,
+.ui.loading {
   display: contents;
+}
+.ui.skeleton {
+  display: block;
+  width: 100%;
+}
+.tip-wrap,
+.tip-react,
+.tip-trigger,
+.tip-slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.tip-wrap.block,
+.tip-wrap.block .tip-react,
+.tip-wrap.block .tip-block,
+.tip-wrap.block .tip-trigger,
+.tip-wrap.block .tip-slot {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.skeleton-card {
+  pointer-events: none;
+}
+.skeleton-card .identity > .ui.skeleton {
+  width: auto;
+}
+.skel-lines {
+  display: grid;
+  gap: 8px;
+}
+.skeleton-chart {
+  display: grid;
+  gap: 14px;
+}
+.stat-skel {
+  display: flex;
+  justify-content: center;
+  margin-top: 7px;
+}
+.stat-skel .ui.skeleton {
+  width: auto;
 }
 @media (max-width: 768px) {
   .backtop [role='button'] {
@@ -121,7 +166,7 @@ a:focus-visible {
 .toggle .icon button {
   width: 40px;
 }
-.meta span:first-of-type {
+.meta .grp {
   flex-shrink: 0;
   max-width: 39%;
 }
@@ -152,7 +197,7 @@ header {
 .identity,
 .meta,
 .badge,
-.stat > span,
+.stat-inner > span,
 .rates,
 .rates span,
 .save,
@@ -301,7 +346,7 @@ h1 {
 .stat + .stat {
   border-left: 2px dashed var(--animal-rule);
 }
-.stat > span {
+.stat-inner > span {
   justify-content: center;
   gap: 6px;
   font-size: 14px;
@@ -327,11 +372,11 @@ h1 {
   margin-left: 1px;
 }
 .stat:nth-child(2) .art,
-.rates span:first-child .art {
+.rates > .tip-wrap:first-child .art {
   color: var(--animal-upload);
 }
 .stat:nth-child(3) .art,
-.rates span:nth-child(2) .art {
+.rates > .tip-wrap:nth-child(2) .art {
   color: var(--animal-download);
 }
 .stat:nth-child(4) .art {
@@ -515,18 +560,16 @@ h2 {
   gap: 4px;
   white-space: nowrap;
 }
-.rates span:first-child,
-.rates span:nth-child(2) {
+.rates > .tip-wrap:first-child,
+.rates > .tip-wrap:nth-child(2) {
   flex: 1;
 }
-.rates span:last-child {
+.rates > .tip-wrap:last-child {
   flex-shrink: 0;
+  color: var(--animal-text-color-secondary);
 }
 .toggle button[aria-pressed='true'] {
   --animal-text-color: var(--animal-text-color-muted);
-}
-.rates span:last-child {
-  color: var(--animal-text-color-secondary);
 }
 .mini,
 .legend,
@@ -897,7 +940,7 @@ dd {
     inset: 4px;
     border-radius: 21px;
   }
-  .stat > span {
+  .stat-inner > span {
     font-size: 13px;
     gap: 2px;
   }
@@ -1084,7 +1127,7 @@ dd {
     padding: 5px 8px;
     font-size: 12px;
   }
-  .stat > span {
+  .stat-inner > span {
     font-size: 13px;
   }
   .stat strong {

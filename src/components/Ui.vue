@@ -3,7 +3,19 @@ import { onBeforeUnmount, onMounted, onUpdated, ref, watch } from 'vue'
 import { lang, t } from '../utils/config'
 import { createRoot } from 'react-dom/client'
 import { createElement as el } from 'react'
-import { Button, Select, Input, Title, Countdown, CountUp, BackTop } from 'animal-island-ui'
+import {
+  Button,
+  Select,
+  Input,
+  Title,
+  Countdown,
+  CountUp,
+  BackTop,
+  Loading,
+  Skeleton,
+  SkeletonAvatar,
+  Tooltip,
+} from 'animal-island-ui'
 import {
   SearchIcon,
   GridIcon,
@@ -19,6 +31,8 @@ import {
 const props = defineProps({
   kind: String,
   label: String,
+  tip: String,
+  placement: { type: String, default: 'top' },
   value: [String, Number],
   prefix: String,
   options: Array,
@@ -26,6 +40,10 @@ const props = defineProps({
   primary: Boolean,
   disabled: Boolean,
   active: Boolean,
+  variant: String,
+  rows: Number,
+  width: [String, Number],
+  height: [String, Number],
 })
 const emit = defineEmits(['change', 'press', 'finish'])
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -43,7 +61,8 @@ const icons = {
   save: SaveIcon,
 }
 function paint() {
-  const { kind, label, value, prefix, options, icon, primary, active, disabled } = props
+  const { kind, label, tip, placement, value, prefix, options, icon, primary, active, disabled, variant, rows, width, height } =
+    props
   const graphic = icon && el(icons[icon], { size: 21, color: 'currentColor' })
   const change = (v) => emit('change', v)
   let item
@@ -83,20 +102,47 @@ function paint() {
     })
   else if (kind === 'backtop')
     item = el(BackTop, { visibilityHeight: 180, duration: reducedMotion.matches ? 1 : 350 })
-  else
-    item = el(
+  else if (kind === 'loading')
+    item = el(Loading, {
+      type: 'circle',
+      active: Boolean(active),
+      tip: label,
+      fadeDuration: reducedMotion.matches ? 0.05 : 0.6,
+    })
+  else if (kind === 'skeleton') {
+    const animate = !reducedMotion.matches
+    if (variant === 'avatar') item = el(SkeletonAvatar, { size: 'large', active: animate })
+    else if (variant === 'paragraph') item = el(Skeleton, { variant: 'paragraph', rows: rows || 3, active: animate })
+    else if (variant === 'rect')
+      item = el(Skeleton, {
+        variant: 'rect',
+        widthValue: width ?? '100%',
+        heightValue: height ?? 120,
+        active: animate,
+      })
+    else
+      item = el(Skeleton, {
+        variant: 'text',
+        width: width ?? '100%',
+        heightValue: height,
+        active: animate,
+      })
+  } else {
+    const btn = el(
       Button,
       {
         type: primary ? 'primary' : active === false ? 'text' : 'default',
         disabled,
         icon: graphic,
-        title: label,
+        title: tip ? undefined : label,
         'aria-label': label,
         'aria-pressed': icon === 'grid' || icon === 'list' ? active : undefined,
         onClick: () => emit('press'),
       },
       kind === 'icon' ? null : label,
     )
+    item = tip ? el(Tooltip, { title: tip, variant: 'island', bordered: true, placement }, btn) : btn
+  }
   root.render(item)
 }
 onMounted(() => {

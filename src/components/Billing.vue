@@ -15,10 +15,12 @@ const expired = computed(() => finished.value === expiry.value || expiry.value <
 </script>
 <template>
   <div class="billing" v-if="cost || usage || expiry">
-    <div class="quota" v-if="usage" :title="usage.exact">
-      <span>{{ usage.label }}{{ usage.used && usage.limit ? t(' / 总额', ' / limit') : '' }}</span>
-      <strong>{{ usage.used }}<span v-if="usage.used && usage.limit"> / </span>{{ usage.limit }}</strong>
-    </div>
+    <Tip v-if="usage" :text="usage.exact" block>
+      <div class="quota">
+        <span>{{ usage.label }}{{ usage.used && usage.limit ? t(' / 总额', ' / limit') : '' }}</span>
+        <strong>{{ usage.used }}<span v-if="usage.used && usage.limit"> / </span>{{ usage.limit }}</strong>
+      </div>
+    </Tip>
     <div v-if="cost" class="cost">
       <span>{{ t('费用', 'Cost') }}{{ cost.cycle ? ' / ' + cost.cycle : '' }}</span>
       <strong v-if="cost.free" class="free">{{ t('免费', 'Free') }}</strong>

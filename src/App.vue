@@ -84,12 +84,16 @@ function manage() {
           class="theme-switch"
           :icon="preference"
           :label="themeLabel"
+          :tip="t('点击切换主题模式', 'Switch theme mode')"
+          placement="bottom-end"
           @press="cycleTheme"
         />
         <Ui
           class="manage"
           :icon="loggedIn ? 'admin' : 'login'"
           :label="loggedIn ? t('管理后台', 'Admin') : t('登录', 'Login')"
+          :tip="loggedIn ? t('管理后台', 'Admin') : t('登录', 'Login')"
+          placement="bottom-end"
           @press="manage"
         />
       </div>
@@ -115,15 +119,17 @@ function manage() {
     </template>
     <RouterView v-if="active.some((s) => s.config)" :key="route.fullPath" />
   </template>
-  <div class="loading" v-else><Art name="Flower" :size="44" />{{ t('正在加载', 'Loading') }}</div>
   <footer>
-    <Art name="Starfish" :size="18" /><a
-      href="https://github.com/huilang-me/CF-Server-Monitor/"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="primary.config?.version"
-      >Powered by CF-Server-Monitor</a
-    >
+    <Art name="Starfish" :size="18" />
+    <Tip :text="primary.config?.version">
+      <a
+        href="https://github.com/huilang-me/CF-Server-Monitor/"
+        target="_blank"
+        rel="noopener noreferrer"
+        >Powered by CF-Server-Monitor</a
+      >
+    </Tip>
   </footer>
+  <Ui kind="loading" :active="!ready" :label="t('正在驶向岛屿…', 'Sailing to the island…')" />
   <Ui kind="backtop" />
 </template>
