@@ -74,6 +74,12 @@ npm run demo
 
 参考 [开发提示词](https://github.com/huilang-me/CF-Server-Monitor/blob/main/theme-ai-prompt.md) 和 [公开接口文档](https://github.com/huilang-me/CF-Server-Monitor/blob/main/theme-develop.md)。
 
+## 社区移植
+
+本仓库仅专注维护 **CF-Server-Monitor** 主题。如果你使用的是其他探针面板，可以参考社区开发者独立移植的衍生项目（仅作指路，由各自作者独立维护，本仓库不对其功能、兼容性或安全性负责，使用问题请直接前往对应仓库反馈）：
+
+- **哪吒监控 V1**：[languang666/nezha-theme-animal-island](https://github.com/languang666/nezha-theme-animal-island)
+
 ## 许可与二次开发
 
 本项目的原创部分采用 [MIT-0（MIT No Attribution）](LICENSE) 许可，允许使用、修改、分发和商用。你可以更换主题名称、链接和标识，无需保留本项目的署名。
