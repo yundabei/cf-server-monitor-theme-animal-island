@@ -1,7 +1,9 @@
 import { t } from './config'
+import { validProbe } from './probes.js'
 export const present = (x) => x !== false && x !== undefined
 export const valid = (x) => x != null && x !== false && Number.isFinite(Number(x))
-export const online = (s) => Date.now() - Number(s.last_updated) < 300000
+export const ONLINE_MS = 5 * 60_000
+export const online = (s) => Date.now() - Number(s.last_updated) < ONLINE_MS
 export const pct = (used, total) => (valid(used) && total > 0 ? (100 * used) / total : undefined)
 export const level = (v) => (!valid(v) ? '' : Number(v) >= 90 ? 'hot' : Number(v) >= 70 ? 'warn' : 'ok')
 export const num = (v, places = 1) => (valid(v) ? String(+Number(v).toFixed(places)) : '—')
@@ -37,7 +39,7 @@ export function nodes(config) {
   }))
 }
 export const probe = (n, type) =>
-  n === null ? t('超时', 'Timeout') : valid(n) ? num(n, 2) + (type === 'ping' ? ' ms' : '%') : ''
+  n === null ? t('超时', 'Timeout') : validProbe(n) ? num(n, 2) + (type === 'ping' ? ' ms' : '%') : ''
 export function osIcon(os = '') {
   const match = os
     .toLowerCase()

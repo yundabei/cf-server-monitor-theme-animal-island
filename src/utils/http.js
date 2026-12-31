@@ -46,8 +46,9 @@ export function login() {
   }
   throw Error(t('请先登录', 'Sign in required'))
 }
-async function request(site, path, headers, body) {
+async function request(site, path, headers, body, signal) {
   const token = jwt()
+  const timeout = AbortSignal.timeout(20000)
   if (token) headers.Authorization = 'Bearer ' + token
   if (body) headers['Content-Type'] = 'application/json'
   const res = await fetch(site.base + path, {
@@ -55,7 +56,7 @@ async function request(site, path, headers, body) {
     headers,
     body: body ? JSON.stringify(body) : undefined,
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal: signal && AbortSignal.any ? AbortSignal.any([signal, timeout]) : timeout,
   })
   if (res.status === 401) login()
   const data = await res.json().catch(() => null)
@@ -96,14 +97,14 @@ export async function bootstrap(site) {
   if (c.turnstile_enabled === true && c.turnstile_verified)
     localStorage.setItem(key(site), c.turnstile_verified)
 }
-export async function http(site, path, body) {
+export async function http(site, path, body, signal) {
   const enabled = site.config.turnstile_enabled === true
   for (let attempt = 0; attempt < 2; attempt++) {
     const headers = {}
     const proof = enabled && (localStorage.getItem(key(site)) || (await verify(site)))
     if (proof) headers['X-Turnstile-Verified'] = proof
     try {
-      const result = await request(site, path, headers, body)
+      const result = await request(site, path, headers, body, signal)
       if (enabled && result.turnstile_verified) localStorage.setItem(key(site), result.turnstile_verified)
       return result
     } catch (err) {

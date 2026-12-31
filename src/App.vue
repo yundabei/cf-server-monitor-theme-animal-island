@@ -21,7 +21,7 @@ const route = useRoute()
 const ready = ref(false)
 const active = computed(() => (route.params.id ? [sites[Number(route.query.site)] || primary] : sites))
 const state = computed(() =>
-  ['failed', 'paused', 'retry', 'connecting', 'live', 'empty'].find((k) =>
+  ['failed', 'partial', 'paused', 'retry', 'connecting', 'live', 'empty'].find((k) =>
     active.value.some((s) => s.status === k),
   ),
 )
@@ -29,6 +29,7 @@ const caption = computed(
   () =>
     ({
       live: t('实时连接', 'Live'),
+      partial: t('部分连接失败', 'Partially connected'),
       paused: t('已暂停', 'Paused'),
       connecting: t('连接中', 'Connecting'),
       failed: t('连接失败', 'Unavailable'),
@@ -102,13 +103,15 @@ function manage() {
   </header>
   <template v-if="ready">
     <template v-for="s in active" :key="s.base">
-      <div class="wrap notice" v-if="s.error || s.paused || s.status === 'failed'" role="alert">
+      <div class="wrap notice" v-if="s.error || s.paused || ['failed', 'partial'].includes(s.status)" role="alert">
         <span v-if="sites.length > 1">{{ s.base }}</span>
         {{
           s.error ||
           (s.paused
             ? t('实时连接已到时，是否继续？', 'Live session paused. Continue?')
-            : t('无法连接实时服务', 'Live connection unavailable'))
+            : s.status === 'partial'
+              ? t('部分连接失败', 'Partially connected')
+              : t('无法连接实时服务', 'Live connection unavailable'))
         }}
         <Ui
           v-if="!s.config || s.resume"

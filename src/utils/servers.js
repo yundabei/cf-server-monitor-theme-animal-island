@@ -1,3 +1,4 @@
+import { averageLatency } from './probes.js'
 import { parseExpiry, remainingValue } from './billing.js'
 
 // Only shorten recognised distributions. Custom OS labels can contain meaningful numbers.
@@ -40,17 +41,6 @@ function number(value) {
     ? +value
     : null
 }
-function latency(s) {
-  const values = []
-  for (const line of ['ct', 'cu', 'cm', 'bd']) {
-    let value = s['ping_' + line]
-    if (value === undefined && Array.isArray(s.ping))
-      value = s.ping.findLast((row) => row?.[line] !== undefined)?.[line]
-    const ms = number(value)
-    if (ms != null) values.push(ms)
-  }
-  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null
-}
 function sortValue({ s, site }, key, now) {
   if (key === 'cpu') return number(s.cpu)
   if (key === 'ram') {
@@ -58,7 +48,7 @@ function sortValue({ s, site }, key, now) {
     return used != null && number(s.ram_total) > 0 ? used / s.ram_total : null
   }
   const flags = { ...site.list?.sysConfig, ...s.sysConfig }
-  if (key === 'latency') return flags.show_three_net_details ? latency(s) : null
+  if (key === 'latency') return flags.show_three_net_details === true ? averageLatency(s) : null
   if (!flags.show_expire) return null
   const expiry = parseExpiry(s.expire_date)
   if (!expiry) return null

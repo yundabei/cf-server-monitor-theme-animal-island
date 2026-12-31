@@ -10,7 +10,7 @@ const portraits = Object.keys(files)
 import { computed, ref, watchEffect } from 'vue'
 import { t, sites } from '../utils/config'
 import { probeTimeline } from '../utils/probes'
-import { bytes, mb, pct, num, valid, uptime, osIcon, online, nodes, level } from '../utils/metrics'
+import { bytes, mb, pct, num, valid, uptime, osIcon, online, ONLINE_MS, nodes, level } from '../utils/metrics'
 import { useNearScreen } from '../composables/nearScreen'
 import { portraitIndex, shortOsName } from '../utils/servers'
 import ProbeBars from './ProbeBars.vue'
@@ -30,7 +30,7 @@ watchEffect((cleanup) => {
       () => {
         detailStatus.value = online(p.s)
       },
-      Number(p.s.last_updated) + 300001 - Date.now(),
+      Number(p.s.last_updated) + ONLINE_MS + 1 - Date.now(),
     )
     cleanup(() => clearTimeout(timer))
   }

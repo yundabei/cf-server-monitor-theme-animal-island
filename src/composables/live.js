@@ -1,7 +1,7 @@
 import { onMounted, onUnmounted, watch } from 'vue'
 import { jwt, t } from '../utils/config'
-import { online } from '../utils/metrics'
-import { appendProbes } from '../utils/probes'
+import { online, ONLINE_MS } from '../utils/metrics'
+import { appendProbes, preserveProbes } from '../utils/probes'
 
 const metric =
   /^(cpu|cpu_cores|cpu_info|arch|os|boot_time|kernel_version|gpu_info|agent_version|load_avg|processes|tcp_conn|udp_conn|disk|(ram|swap|disk)_(total|used)|net_(in_speed|out_speed|rx|tx|tx_monthly|rx_monthly)|(ping|loss)_(ct|cu|cm|bd|node_[1-4]))$/
@@ -44,23 +44,44 @@ function flushSite(site) {
     const fresh = updates.filter((p) => p.last_updated >= Number(s.last_updated || 0))
     if (!fresh.length) continue
     const p = Object.assign({}, ...fresh.sort((a, b) => a.last_updated - b.last_updated))
-    syncStatus(s, stats, online(p))
-    for (const [field, total] of [
-      ['net_in_speed', 'globalSpeedIn'],
-      ['net_out_speed', 'globalSpeedOut'],
-    ]) {
-      if (s.live && p[field] != null)
-        stats[total] = Math.max(0, Number(stats[total] || 0) + Number(p[field]) - Number(s[field] || 0))
-    }
-    for (const [field, total] of [
-      ['net_tx', 'globalNetTx'],
-      ['net_rx', 'globalNetRx'],
-    ]) {
-      if (stats[total] != null && p[field] != null)
-        stats[total] = Math.max(0, Number(stats[total]) + Number(p[field]) - Number(s[field] || 0))
-    }
-    Object.assign(s, p)
+    applyMetrics(s, stats, p)
   }
+}
+
+function applyMetrics(s, stats, p) {
+  syncStatus(s, stats, online(p))
+  for (const [field, total] of [
+    ['net_in_speed', 'globalSpeedIn'],
+    ['net_out_speed', 'globalSpeedOut'],
+  ]) {
+    if (s.live && p[field] != null)
+      stats[total] = Math.max(0, Number(stats[total] || 0) + Number(p[field]) - Number(s[field] || 0))
+  }
+  for (const [field, total] of [
+    ['net_tx', 'globalNetTx'],
+    ['net_rx', 'globalNetRx'],
+  ]) {
+    if (stats[total] != null && p[field] != null)
+      stats[total] = Math.max(0, Number(stats[total]) + Number(p[field]) - Number(s[field] || 0))
+  }
+  Object.assign(s, p)
+}
+
+// A refreshed list can contain an older snapshot than the last detail update.
+// Keep the server's new configuration and adjust its reported totals by the delta.
+export function syncList(site, result) {
+  if (site.list) {
+    const previous = new Map(site.list.servers.map((s) => [s.id, s]))
+    for (const s of result.servers) {
+      const cached = previous.get(s.id)
+      if (!cached || !(Number(cached.last_updated) > Number(s.last_updated || 0))) continue
+      s.live = online(s)
+      applyMetrics(s, result.stats, { ...metrics(cached), last_updated: cached.last_updated })
+      if ((s.sysConfig?.show_three_net_details ?? result.sysConfig?.show_three_net_details) === true)
+        preserveProbes(s, cached)
+    }
+  }
+  site.list = result
 }
 
 // Detail requests and the list cache can complete in either order. Keep the newer measurements.
@@ -94,12 +115,15 @@ function trackStatus(site) {
     for (const s of servers) {
       const up = online(s)
       syncStatus(s, stats, up)
-      if (up) next = Math.min(next, Number(s.last_updated) + 300000)
+      if (up) next = Math.min(next, Number(s.last_updated) + ONLINE_MS)
     }
     timer = setTimeout(check, Math.max(1000, Math.min(next - Date.now() + 5, 30000)))
   }
   check()
-  return () => clearTimeout(timer)
+  return () => {
+    clearTimeout(timer)
+    site.listLeftAt = Date.now()
+  }
 }
 function channel(site, id, ids, receive, report) {
   let socket,
@@ -107,7 +131,14 @@ function channel(site, id, ids, receive, report) {
     stable,
     closed = false,
     attempt = 0
+  function reconnect() {
+    if (closed || !retry || site.paused || document.hidden) return
+    clearTimeout(retry)
+    attempt = 0
+    open()
+  }
   function open() {
+    retry = null
     const url = new URL('/api/ws', site.base)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
     url.searchParams.set('subscribe', id || 'all')
@@ -138,14 +169,19 @@ function channel(site, id, ids, receive, report) {
     socket.onclose = (event) => {
       clearTimeout(stable)
       if (closed) return
-      if (attempt >= 6 || event.code === 1008) return report('failed')
-      report('retry')
-      retry = setTimeout(open, Math.min(30000, 1000 * 2 ** attempt++))
+      // A policy rejection needs explicit intervention. Transient disconnects can recover
+      // even when the browser never emits an online event (e.g. a Worker outage).
+      if (event.code === 1008) return report('failed')
+      report(attempt >= 6 ? 'failed' : 'retry')
+      retry = setTimeout(open, [1000, 2000, 4000, 8000, 16000, 30000][attempt] ?? 60000)
+      attempt++
     }
   }
   open()
+  window.addEventListener('online', reconnect)
   return () => {
     closed = true
+    window.removeEventListener('online', reconnect)
     clearTimeout(stable)
     clearTimeout(retry)
     socket?.close()
@@ -168,7 +204,9 @@ export function useFeed(site, load, id = null, receive = null) {
     site.error = ''
     site.status = 'connecting'
     try {
-      const ids = await load(refresh, () => current === generation)
+      const controller = new AbortController()
+      stop.push(() => controller.abort())
+      const ids = await load(refresh, () => current === generation, controller.signal)
       if (current !== generation) return
       if (!id) stop.push(trackStatus(site))
       if (site.paused) {
@@ -184,7 +222,9 @@ export function useFeed(site, load, id = null, receive = null) {
         stop.push(
           channel(site, id, ids.slice(i * 500, (i + 1) * 500), receive, (state) => {
             states[i] = state
-            site.status = ['failed', 'retry', 'connecting', 'live'].find((v) => states.includes(v))
+            site.status = states.includes('live') && states.includes('failed')
+              ? 'partial'
+              : ['failed', 'retry', 'connecting', 'live'].find((v) => states.includes(v))
           }),
         )
       }
@@ -207,11 +247,15 @@ export function useFeed(site, load, id = null, receive = null) {
     if (document.hidden) close()
     else if (!site.paused) start(true)
   }
+  function retryLoad() {
+    if (site.error && site.config && !document.hidden && !site.paused) start(true)
+  }
   onMounted(() => {
     site.resume = () => {
       site.paused = false
       start(true)
     }
+    window.addEventListener('online', retryLoad)
     document.addEventListener('visibilitychange', visibility)
     // A failed site may become available after a retry while other sites stay connected.
     watch(() => site.config, (config) => {
@@ -219,6 +263,7 @@ export function useFeed(site, load, id = null, receive = null) {
     }, { immediate: true })
   })
   onUnmounted(() => {
+    window.removeEventListener('online', retryLoad)
     document.removeEventListener('visibilitychange', visibility)
     close()
     site.resume = null

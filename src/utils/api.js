@@ -1,18 +1,9 @@
 import { http } from './http'
 import { hours, jwt } from './config'
-const inflight = new Map()
-export function list(site, refresh = false) {
-  if (inflight.has(site)) return inflight.get(site)
-  if (!refresh && site.list) return Promise.resolve(site.list)
-  const task = http(site, '/api/servers')
-    .then((result) => {
-      if (!Array.isArray(result.servers) || !result.stats) throw Error('Invalid /api/servers')
-      site.list = result
-      return site.list
-    })
-    .finally(() => inflight.delete(site))
-  inflight.set(site, task)
-  return task
+export async function list(site, signal) {
+  const result = await http(site, '/api/servers', undefined, signal)
+  if (!Array.isArray(result.servers) || !result.stats) throw Error('Invalid /api/servers')
+  return result
 }
 export const server = (site, id) => http(site, '/api/server?id=' + encodeURIComponent(id))
 export function history(site, id, range) {

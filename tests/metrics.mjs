@@ -195,3 +195,85 @@ test('6-minute backend cadence aligns all 20 bars without aliasing gaps and surv
   assert.equal(after.lines[0].ping.samples.filter((s) => s.status === 'unknown').length, 0)
   assert.equal(after.lines[0].loss.samples.filter((s) => s.status === 'unknown').length, 0)
 })
+
+const ct = [{ id: 'ct', name: '电信' }]
+const start = 1_800_000_000_000
+const minute = 60_000
+
+test('rollover keeps timeout warnings, exact sums and the last raw reading', () => {
+  const server = {}
+  appendProbes(server, [
+    { last_updated: start, ping_ct: null, loss_ct: null },
+    { last_updated: start + 1000, ping_ct: 10, loss_ct: 0 },
+    { last_updated: start + 2000, ping_ct: 30, loss_ct: 0 },
+  ])
+  const line = () => probeTimeline(server, ct).lines[0]
+  const before = line()
+  appendProbes(server, [{ last_updated: start + 5 * minute, ping_cu: 12, loss_cu: 0 }])
+  for (const type of ['ping', 'loss']) {
+    assert.equal(before[type].samples.at(-1).status, 'degraded')
+    assert.deepEqual(line()[type].samples.at(-2), before[type].samples.at(-1))
+  }
+  assert.equal(line().ping.latest, 30)
+  appendProbes(server, [{ last_updated: start + 3000, ping_ct: 80 }])
+  assert.equal(line().ping.samples.at(-2).value, 40)
+  assert.equal(line().ping.samples.at(-2).status, 'degraded')
+})
+
+test('high rate bursts keep the first 60 failures even after repeated compaction', () => {
+  const server = {}
+  for (let i = 0; i < 180; i++) {
+    appendProbes(server, [{ last_updated: start + i * 1500, ping_ct: i < 60 ? null : 20, loss_ct: i < 60 ? 100 : 0 }])
+  }
+  assert.ok(server.loss.length <= 120)
+  for (const index of [-1, -2]) {
+    const { ping, loss } = probeTimeline(server, ct).lines[0]
+    assert.equal(ping.samples.at(index).status, 'degraded')
+    assert.equal(loss.samples.at(index).value, 33.33)
+    assert.equal(loss.samples.at(index).status, 'outage')
+    assert.equal(ping.samples.at(index).paired, 33.33)
+    if (index === -1) appendProbes(server, [{ last_updated: start + 5 * minute, ping_ct: 25, loss_ct: 0 }])
+  }
+})
+
+test('sparse loss and 90 minutes of live updates share the six-minute ping grid', () => {
+  const ping = Array.from({ length: 20 }, (_, i) => ({ ts: start + 12345 + i * 360018, ct: 20 }))
+  const server = { ping, loss: ping.slice(-2).map(({ ts }) => ({ ts, ct: 0 })) }
+  for (let i = 1; i <= 1800; i++) {
+    appendProbes(server, [{ last_updated: ping.at(-1).ts + i * 3000, ping_ct: 25, loss_ct: 1 }])
+    if (i % 300) continue
+    const data = probeTimeline(server, ct)
+    assert.equal(data.bucketMs, 6 * minute)
+    assert.equal(data.lines[0].ping.samples.filter((s) => s.status === 'unknown').length, 0)
+    assert.equal(data.lines[0].loss.samples.filter((s) => s.status === 'unknown').length, 18 - Math.floor(i / 120))
+  }
+})
+
+test('gaps remain visible, minor drift does not merge slots and live boundaries are exact', () => {
+  const ping = [0, 5, 15, 25].map((m) => ({ ts: start + m * minute, ct: m }))
+  const data = probeTimeline({ ping }, ct)
+  assert.equal(data.bucketMs, 5 * minute)
+  assert.deepEqual(data.lines[0].ping.samples.slice(-6).map((s) => s.value), [0, 5, undefined, 15, undefined, 25])
+  const drift = Array.from({ length: 20 }, (_, i) => ({ ts: start + i * 358000, ct: i }))
+  assert.deepEqual(probeTimeline({ ping: drift }, ct).lines[0].ping.samples.map((s) => s.value), drift.map((r) => r.ct))
+  const early = { ping: drift }
+  appendProbes(early, [{ last_updated: drift.at(-1).ts + 3000, ping_ct: 31 }])
+  assert.deepEqual(probeTimeline(early, ct).lines[0].ping.samples.slice(-2).map((s) => s.value), [18, 25])
+  const server = { ping: ping.slice(0, 3) }
+  appendProbes(server, [{ last_updated: start + 20 * minute - 1, ping_ct: 25 }])
+  assert.equal(probeTimeline(server, ct).lines[0].ping.samples.at(-1).ts, start + 15 * minute)
+})
+
+test('card and sort agree on timestamp order, expired slots, invalid and disabled readings', () => {
+  const site = { list: { sysConfig: { show_three_net_details: true } } }
+  const cards = [
+    { ping: [{ ts: start + minute, ct: 20 }, { ts: start, ct: 300 }] },
+    { ping: [{ ts: start + minute, ct: 180 }, { ts: start, ct: 10 }] },
+    { ping_ct: false, ping: [{ ts: start, ct: 1 }] },
+    { ping: [{ ts: start, ct: 1 }, { ts: start + minute, ct: false }] },
+    { ping: Array.from({ length: 21 }, (_, i) => ({ ts: start + i * 5 * minute, ct: i ? undefined : 1, cu: 200 })) },
+  ].map((s, i) => ({ s, i, site }))
+  assert.deepEqual(sortCards(cards, 'latency', false).map((c) => c.i), [0, 1, 4, 2, 3])
+  assert.deepEqual(cards.map(({ s }) => probeTimeline(s, ct).lines[0]?.ping.latest), [20, 180, undefined, undefined, undefined])
+  for (const value of ['', '  ', true, -1, Infinity]) assert.equal(probeStatus(value, 'ping'), 'unknown')
+})

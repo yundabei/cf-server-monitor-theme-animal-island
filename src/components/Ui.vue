@@ -74,6 +74,11 @@ function paint() {
   if (kind === 'input')
     item = el(Input, {
       value,
+      type: 'search',
+      name: 'server-search',
+      autoComplete: 'off',
+      'data-bwignore': 'true',
+      'data-1p-ignore': 'true',
       clearAriaLabel: t('清除', 'Clear'),
       placeholder: label,
       'aria-label': label,
@@ -82,7 +87,8 @@ function paint() {
       onChange: (e) => change(e.target.value),
       onClear: () => change(''),
     })
-  else if (kind === 'select') item = el(Select, { value, options, onChange: change, 'aria-label': label })
+  else if (kind === 'select')
+    item = el(Select, { value, options, placeholder: label, onChange: change, 'aria-label': label })
   else if (kind === 'title') item = el(Title, { color: 'app-teal', size: 'middle' }, label)
   else if (kind === 'countup') {
     item = el(CountUp, {

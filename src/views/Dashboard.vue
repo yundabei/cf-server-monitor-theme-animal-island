@@ -2,7 +2,8 @@
 import { computed, ref, toRefs, watch } from 'vue'
 import { t, sites, primary, layout, jwt, filters } from '../utils/config'
 import { list, saveLayout } from '../utils/api'
-import { useFeed } from '../composables/live'
+import { useFeed, syncList } from '../composables/live'
+import { online, ONLINE_MS } from '../utils/metrics'
 import { shortOsName, sortCards } from '../utils/servers'
 import Overview from '../components/Overview.vue'
 import ServerCard from '../components/ServerCard.vue'
@@ -30,9 +31,18 @@ function chooseSort(key) {
 const saving = ref(false),
   feedback = ref('')
 for (const site of sites)
-  useFeed(site, async (refresh) => {
-    const { servers } = await list(site, refresh)
-    return servers.map((s) => s.id)
+  useFeed(site, async (refresh, active, signal) => {
+    if (
+      refresh ||
+      !site.list ||
+      Date.now() - site.listLeftAt >= ONLINE_MS ||
+      site.list.servers.some((s) => s.live && !online(s))
+    ) {
+      const result = await list(site, signal)
+      if (!active()) return []
+      syncList(site, result)
+    }
+    return site.list.servers.map((s) => s.id)
   })
 const cards = computed(() =>
   sites.flatMap((site) => (site.list?.servers || []).map((s) => ({ s, site }))),

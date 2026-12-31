@@ -43,7 +43,7 @@ export function servers() {
     const stamp = now - (i === 5 ? 720000 : 2000)
     const series = (key) =>
       Array.from({ length: 20 }, (_, j) => {
-        const ts = stamp - (19 - j) * 5 * 60_000
+        const ts = stamp - (19 - j) * 6 * 60_000
         const point = metric(i, ts)
         return { ts, ct: point[key + '_ct'], cu: point[key + '_cu'], cm: point[key + '_cm'] }
       })

@@ -93,6 +93,10 @@ async function run({
   billing = false,
   touch = false,
   liveProbes = false,
+  staleList = false,
+  longDetail = false,
+  recover = false,
+  splitFeed = false,
   features = false,
   osLabels = false,
   sortMemory = false,
@@ -107,6 +111,7 @@ async function run({
   const page = await ctx.newPage()
   const now = Date.now()
   if (billing) await page.clock.setFixedTime(now)
+  if (recover) await page.clock.install({ time: now })
   const calls = [],
     connections = [],
     subs = [],
@@ -245,6 +250,16 @@ async function run({
           Object.assign(data.servers[2], { traffic_limit: '100' })
           data.servers[59] = { ...nodes[0], id: 'node-59' }
         }
+        if (longDetail && calls.filter((k) => k === '/api/servers').length > 1) {
+          for (const s of data.servers) s.last_updated += 310_000
+          data.servers[0].cpu = 11
+          data.servers[1].cpu = 42.5
+        }
+        if (splitFeed) {
+          data.servers = Array.from({ length: 501 }, (_, i) => ({
+            id: 'node-' + i, last_updated: Date.now(), cpu: 1,
+          }))
+        }
       }
       if (path === '/api/history/all') {
         data = data.map((r) => ({ ...r, gpu_info: JSON.stringify([{ id: '1', name: 'GPU A', info: 18 }]) }))
@@ -294,7 +309,8 @@ async function run({
               m.ids,
               secondary ? ['node-3', 'node-4', 'node-5'] : ['node-0', 'node-1', 'node-2'],
             )
-          push(m.ids[0])
+          if (splitFeed && m.ids.length === 1) ws.close(1008)
+          else push(m.ids[0])
         })
       else push(sub)
     })
@@ -368,7 +384,79 @@ async function run({
       if (unauthorized) assert.equal(await page.evaluate(() => localStorage.getItem('jwt_token')), null)
       return
     }
+    if (splitFeed) {
+      await page.locator('.connection.partial').waitFor({ timeout: 15000 })
+      assert.deepEqual(subs.map((ids) => ids.length).sort((a, b) => a - b), [1, 500])
+      await page.locator('a.server').first().locator('.gauge b').filter({ hasText: '87.1%' }).waitFor()
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await pause(250)
+      assert.equal(connections.length, 2)
+      return
+    }
     await page.locator('.connection.live').waitFor()
+    if (recover) {
+      for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
+        sockets.at(-1).terminate()
+        await page.locator('.connection.retry').waitFor()
+        await page.clock.fastForward(delay + 20)
+        await page.locator('.connection.live').waitFor()
+      }
+      sockets.at(-1).terminate()
+      await page.locator('.connection.failed').waitFor()
+      await page.evaluate(() => window.dispatchEvent(new Event('online')))
+      await page.locator('.connection.live').waitFor()
+      await page.clock.fastForward(61000)
+      assert.equal(connections.length, 8)
+      assert.equal(calls.filter((k) => k === '/api/servers').length, 1)
+      return
+    }
+    if (longDetail || staleList) {
+      const first = page.locator('a.server').first()
+      await first.locator('.gauge b').filter({ hasText: '87.1%' }).waitFor()
+      let release
+      if (staleList) {
+        // Hold a foreground refresh until the newer detail reading is in the list cache.
+        const gate = new Promise((resolve) => (release = resolve))
+        await page.route('**/api/servers', async (route) => {
+          const response = await route.fetch()
+          const json = await response.json()
+          json.servers[0].cpu = 11
+          await gate
+          await route.fulfill({ response, json })
+        })
+        const refresh = page.waitForRequest('**/api/servers')
+        await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+        await refresh
+      }
+      await first.locator('h2').click()
+      await page.locator('.detail .server').waitFor()
+      await page.locator('.connection.live').waitFor()
+      if (longDetail) await page.clock.setFixedTime(now + 315_000)
+      sockets.at(-1).send(JSON.stringify({
+        type: 'batchUpdate',
+        updates: [{ serverId: 'node-0', samples: [
+          { ts: now + (longDetail ? 315_000 : 60_000), data: { cpu: 97.4, ping_ct: 204 } },
+        ] }],
+      }))
+      await page.locator('.detail .gauge b').filter({ hasText: '97.4%' }).waitFor()
+      if (staleList) {
+        await pause(1100)
+        release()
+        await pause(250)
+      }
+      await page.getByRole('button', { name: '返回列表' }).click()
+      await page.locator('a.server').first().waitFor()
+      await page.locator('.connection.live').waitFor()
+      assert.equal(await first.locator('.gauge b').first().textContent(), '97.4%')
+      await first.locator('.probe-reading').first().filter({ hasText: '204' }).waitFor()
+      if (longDetail) {
+        assert.equal(await page.locator('a.server').nth(1).locator('.gauge b').first().textContent(), '42.5%')
+        assert.equal(await page.locator('a.server.offline').count(), 1)
+        assert.equal(await page.locator('.summary .ratio').textContent(), '5/6')
+      }
+      assert.equal(calls.filter((k) => k === '/api/servers').length, 2)
+      return
+    }
     if (sortMemory) {
       const choose = async (label) => {
         await page.locator('.sort-select').click()
@@ -768,9 +856,14 @@ async function run({
       await page.waitForFunction(() => window.scrollY === 0, null, { timeout: 3000 })
       await page.setViewportSize({ width: 1360, height: 900 })
     }
-    await page.locator('.input input').fill('香港')
+    const search = page.getByRole('searchbox', { name: '搜索服务器…' })
+    for (const [name, value] of Object.entries({
+      name: 'server-search', autocomplete: 'off', 'data-bwignore': 'true', 'data-1p-ignore': 'true',
+    })) assert.equal(await search.getAttribute(name), value)
+    await search.fill('香港')
     await page.waitForFunction(() => document.querySelectorAll('.server').length === 1)
-    await page.locator('.input input').fill('')
+    await page.locator('.input').getByRole('button', { name: '清除' }).click()
+    assert.equal(await search.inputValue(), '')
     await select('亚洲')
     assert.equal(await page.locator('.server').count(), 3)
     await page.getByRole('button', { name: '列表视图' }).click()
@@ -882,6 +975,10 @@ try {
       console.log('PASS', priv ? 'private' : 'public', turn ? 'Turnstile' : 'no Turnstile')
     }
   for (const opts of [
+    { staleList: true },
+    { longDetail: true },
+    { recover: true },
+    { splitFeed: true },
     { sortMemory: true },
     { osLabels: true },
     { features: true },

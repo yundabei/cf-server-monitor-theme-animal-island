@@ -285,6 +285,7 @@ h1 {
   color: var(--animal-up);
 }
 .failed,
+.partial,
 .retry,
 .offline .badge {
   color: var(--animal-down);
@@ -443,6 +444,9 @@ h1 small {
 }
 .input {
   width: 225px;
+}
+.input input[type='search']::-webkit-search-cancel-button {
+  display: none;
 }
 .select {
   width: 144px;
